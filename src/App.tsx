@@ -170,25 +170,43 @@ function HumBar({ hum, target }: { hum: number; target: number }) {
 }
 
 function SensorCard({ name, pin, zone, reading }: { name: string; pin: string; zone: string; reading: SensorReading }) {
-  const online = reading.temp > 0 && reading.hum > 0;
+  const tempOk = reading.temp > 0;
+  const humOk = reading.hum > 0;
+  const anyOnline = tempOk || humOk;
+  const fullOnline = tempOk && humOk;
   return (
-    <Card glow={online ? `${C.teal}22` : `${C.bad}33`} className="!p-4">
+    <Card glow={fullOnline ? `${C.teal}22` : anyOnline ? `${C.warn}22` : `${C.bad}33`} className="!p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="text-sm font-semibold text-[#F4F7FA]">{name}</div>
-          <div className="text-[11px] text-[#A9BBCD]" style={{ fontFamily: MONO }}>{pin} Â· {zone}</div>
+          <div className="text-[11px] text-[#A9BBCD]" style={{ fontFamily: MONO }}>{pin} · {zone}</div>
         </div>
-        <Badge label={online ? "ONLINE" : "FAULT"} color={online ? C.ok : C.bad} />
+        <Badge
+          label={fullOnline ? "ONLINE" : anyOnline ? "PARTIAL" : "FAULT"}
+          color={fullOnline ? C.ok : anyOnline ? C.warn : C.bad}
+        />
       </div>
-      {online ? (
+      {anyOnline ? (
         <div className="mt-4 flex items-baseline justify-between border-t border-[#28415C]/60 pt-3" style={{ fontFamily: MONO }}>
           <div>
-            <span className="text-2xl font-semibold text-[#F4F7FA]">{reading.temp.toFixed(1)}</span>
-            <span className="ml-1 text-xs text-[#40D6C3]">Â°C</span>
+            {tempOk ? (
+              <>
+                <span className="text-2xl font-semibold text-[#F4F7FA]">{reading.temp.toFixed(1)}</span>
+                <span className="ml-1 text-xs text-[#40D6C3]">°C</span>
+              </>
+            ) : (
+              <span className="text-xs font-semibold text-[#E74C3C]">TEMP FAULT</span>
+            )}
           </div>
           <div>
-            <span className="text-xl font-semibold text-[#F4F7FA]">{reading.hum.toFixed(1)}</span>
-            <span className="ml-1 text-xs text-[#F39C12]">% RH</span>
+            {humOk ? (
+              <>
+                <span className="text-xl font-semibold text-[#F4F7FA]">{reading.hum.toFixed(1)}</span>
+                <span className="ml-1 text-xs text-[#F39C12]">% RH</span>
+              </>
+            ) : (
+              <span className="text-xs font-semibold text-[#E74C3C]">HUM FAULT</span>
+            )}
           </div>
         </div>
       ) : (
@@ -987,3 +1005,4 @@ export default function App() {
     </div>
   );
 }
+
