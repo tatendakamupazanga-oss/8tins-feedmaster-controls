@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+﻿import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, AlertTriangle, CheckCircle2, Clock, Cpu, Download, Fan, Flame, Globe,
   LayoutDashboard, Lock, Minus, MoreVertical, Plus, Power, Radio, Settings,
   ShieldCheck, SlidersHorizontal, Snowflake, Thermometer, TrendingUp, Wind, X,
 } from "lucide-react";
 
-/* ───────────────────────── Firebase Config ───────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Firebase Config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 // PASTE YOUR FIREBASE REALTIME DATABASE BASE URL HERE (NO trailing slash):
 const FIREBASE_BASE_URL = "https://tins-feedmaster-default-rtdb.firebaseio.com";
 const TELEMETRY_URL = `${FIREBASE_BASE_URL}/telemetry.json`;
 const COMMANDS_URL  = `${FIREBASE_BASE_URL}/commands.json`;
 
-/* ───────────────────────── Types & constants ───────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Types & constants â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 type Tab = "dashboard" | "climate" | "trends" | "settings";
 type Mode = "AUTO" | "MANUAL";
@@ -73,7 +73,7 @@ const humStatus = (h: number, target: number) => {
   return d <= 3 ? { l: "OPTIMAL", c: C.ok } : d <= 6 ? { l: "MARGINAL", c: C.warn } : { l: "OUT OF RANGE", c: C.bad };
 };
 
-/* ───────────────────────── Primitives ───────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Primitives â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 function Card({ children, className = "", glow }: { children: ReactNode; className?: string; glow?: string }) {
   return (
@@ -129,7 +129,7 @@ function Readout({ value, unit, size = "text-5xl" }: { value: string; unit: stri
   );
 }
 
-/* ───────────────────────── Dashboard ───────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Dashboard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 function DriftMeter({ delta }: { delta: number }) {
   const pos = clamp(((delta + 3) / 6) * 100, 2, 98);
@@ -163,7 +163,7 @@ function HumBar({ hum, target }: { hum: number; target: number }) {
         />
       </div>
       <div className="mt-1.5 flex justify-between text-[11px] text-[#A9BBCD]/80" style={{ fontFamily: MONO }}>
-        <span>40%</span><span>ideal 60–70% · target tick</span><span>90%</span>
+        <span>40%</span><span>ideal 60â€“70% Â· target tick</span><span>90%</span>
       </div>
     </div>
   );
@@ -176,7 +176,7 @@ function SensorCard({ name, pin, zone, reading }: { name: string; pin: string; z
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="text-sm font-semibold text-[#F4F7FA]">{name}</div>
-          <div className="text-[11px] text-[#A9BBCD]" style={{ fontFamily: MONO }}>{pin} · {zone}</div>
+          <div className="text-[11px] text-[#A9BBCD]" style={{ fontFamily: MONO }}>{pin} Â· {zone}</div>
         </div>
         <Badge label={online ? "ONLINE" : "FAULT"} color={online ? C.ok : C.bad} />
       </div>
@@ -184,7 +184,7 @@ function SensorCard({ name, pin, zone, reading }: { name: string; pin: string; z
         <div className="mt-4 flex items-baseline justify-between border-t border-[#28415C]/60 pt-3" style={{ fontFamily: MONO }}>
           <div>
             <span className="text-2xl font-semibold text-[#F4F7FA]">{reading.temp.toFixed(1)}</span>
-            <span className="ml-1 text-xs text-[#40D6C3]">°C</span>
+            <span className="ml-1 text-xs text-[#40D6C3]">Â°C</span>
           </div>
           <div>
             <span className="text-xl font-semibold text-[#F4F7FA]">{reading.hum.toFixed(1)}</span>
@@ -244,11 +244,11 @@ function Dashboard({ s }: { s: Sim }) {
             <Badge label={ts.l} color={ts.c} />
           </div>
           <div className="mt-4 flex items-end justify-between">
-            <Readout value={s.temp.toFixed(1)} unit="°C" />
+            <Readout value={s.temp.toFixed(1)} unit="Â°C" />
             <div className="text-right text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>
-              <div>Target: <span className="text-[#F4F7FA]">{s.target.toFixed(1)} °C</span></div>
+              <div>Target: <span className="text-[#F4F7FA]">{s.target.toFixed(1)} Â°C</span></div>
               <div className="mt-1" style={{ color: Math.abs(rate) < 0.3 ? C.muted : C.warn }}>
-                {rate >= 0 ? "▲" : "▼"} {Math.abs(rate).toFixed(2)} °C/min
+                {rate >= 0 ? "â–²" : "â–¼"} {Math.abs(rate).toFixed(2)} Â°C/min
               </div>
             </div>
           </div>
@@ -264,7 +264,7 @@ function Dashboard({ s }: { s: Sim }) {
             <div className="text-right text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>
               <div>Target: <span className="text-[#F4F7FA]">{s.targetHum.toFixed(1)} % RH</span></div>
               <div className="mt-1" style={{ color: Math.abs(s.hum - s.targetHum) <= 3 ? C.muted : C.warn }}>
-                {s.hum - s.targetHum >= 0 ? "+" : "−"}{Math.abs(s.hum - s.targetHum).toFixed(1)} % vs target
+                {s.hum - s.targetHum >= 0 ? "+" : "âˆ’"}{Math.abs(s.hum - s.targetHum).toFixed(1)} % vs target
               </div>
             </div>
           </div>
@@ -303,8 +303,8 @@ function Dashboard({ s }: { s: Sim }) {
       {/* Bottom Metric Strip */}
       <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[#28415C] bg-[#28415C] sm:grid-cols-3">
         {[
-          { i: Wind, l: "Airflow estimate", v: airflow.toFixed(0), u: "m³/h" },
-          { i: ShieldCheck, l: "Thermal safety margin", v: margin.toFixed(1), u: "°C to limit", warn: margin < 2 },
+          { i: Wind, l: "Airflow estimate", v: airflow.toFixed(0), u: "mÂ³/h" },
+          { i: ShieldCheck, l: "Thermal safety margin", v: margin.toFixed(1), u: "Â°C to limit", warn: margin < 2 },
           { i: Activity, l: "Link latency", v: String(s.latency), u: "ms" },
         ].map(({ i: I, l, v, u, warn }) => (
           <div key={l} className="flex items-center gap-3 bg-[#1A2A3D] px-5 py-4">
@@ -322,7 +322,7 @@ function Dashboard({ s }: { s: Sim }) {
   );
 }
 
-/* ───────────────────────── Climate control ───────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Climate control â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 function Dial({ id, target, current, min, max, digits, unit, tick, color }: {
   id: string; target: number; current: number; min: number; max: number; digits: number; unit: string; tick: string; color: string;
@@ -393,11 +393,11 @@ function Climate({ s, onDispatch }: {
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-5">
         <Setpoint id="temp" label="Target temperature" target={s.target} current={s.temp} min={T_MIN} max={T_MAX} step={0.5} digits={1}
-          unit="°C" tick="°" color={C.teal} onChange={setTarget}
-          note={`Safe larval bounds: ${T_MIN.toFixed(1)}–${T_MAX.toFixed(1)} °C. Moves in 0.5 °C steps.`} />
+          unit="Â°C" tick="Â°" color={C.teal} onChange={setTarget}
+          note={`Safe larval bounds: ${T_MIN.toFixed(1)}â€“${T_MAX.toFixed(1)} Â°C. Moves in 0.5 Â°C steps.`} />
         <Setpoint id="hum" label="Target humidity" target={s.targetHum} current={s.hum} min={H_MIN} max={H_MAX} step={1} digits={0}
           unit="% RH" tick="%" color={C.warn} onChange={setTargetHum}
-          note={`Ideal BSF range is 60–70 % RH. Settable ${H_MIN}–${H_MAX} % in 1 % steps.`} />
+          note={`Ideal BSF range is 60â€“70 % RH. Settable ${H_MIN}â€“${H_MAX} % in 1 % steps.`} />
       </div>
 
       <div className="space-y-5">
@@ -445,7 +445,7 @@ function Climate({ s, onDispatch }: {
   );
 }
 
-/* ───────────────────────── Trends ───────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Trends â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 function Trends({ s }: { s: Sim }) {
   const W = 800, H = 300, pl = 44, pr = 44, pt = 16, pb = 30;
@@ -467,9 +467,9 @@ function Trends({ s }: { s: Sim }) {
     <div className="space-y-5">
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Label>Live telemetry · last 2 minutes</Label>
+          <Label>Live telemetry Â· last 2 minutes</Label>
           <div className="flex gap-4 text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>
-            <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-[#40D6C3]" /> Temp °C</span>
+            <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-[#40D6C3]" /> Temp Â°C</span>
             <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-[#F39C12]" /> RH %</span>
           </div>
         </div>
@@ -514,8 +514,8 @@ function Trends({ s }: { s: Sim }) {
       </Card>
       <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
         {[
-          { l: "Temp min", v: st.min.toFixed(1), u: "°C", c: C.teal },
-          { l: "Temp max", v: st.max.toFixed(1), u: "°C", c: C.teal },
+          { l: "Temp min", v: st.min.toFixed(1), u: "Â°C", c: C.teal },
+          { l: "Temp max", v: st.max.toFixed(1), u: "Â°C", c: C.teal },
           { l: "RH min", v: sh.min.toFixed(1), u: "%", c: C.warn },
           { l: "RH max", v: sh.max.toFixed(1), u: "%", c: C.warn },
         ].map((x) => (
@@ -525,12 +525,12 @@ function Trends({ s }: { s: Sim }) {
           </Card>
         ))}
       </div>
-      <p className="text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Average over window: {st.avg.toFixed(2)} °C · {sh.avg.toFixed(1)} % RH</p>
+      <p className="text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Average over window: {st.avg.toFixed(2)} Â°C Â· {sh.avg.toFixed(1)} % RH</p>
     </div>
   );
 }
 
-/* ───────────────────────── Settings ───────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Settings â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; onInstall: () => void }) {
   const [hot, setHot] = useState<"idle" | "confirm" | "active">("idle");
@@ -587,7 +587,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
           {hot === "active" && (
             <div className="mt-4 rounded-lg border border-[#2ECC71]/50 bg-[#2ECC71]/10 p-3">
               <p className="flex items-center gap-2 text-sm text-[#F4F7FA]"><CheckCircle2 size={16} className="text-[#2ECC71]" /> Hotspot active</p>
-              <p className="mt-1 text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Join “8Tins-Feedmaster-AP”, then open 192.168.4.1</p>
+              <p className="mt-1 text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Join â€œ8Tins-Feedmaster-APâ€, then open 192.168.4.1</p>
               <button onClick={() => setHot("idle")} className="mt-3 w-full rounded-md border border-[#28415C] py-2 text-sm text-[#A9BBCD] hover:text-[#F4F7FA]">Stop hotspot</button>
             </div>
           )}
@@ -611,7 +611,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
           <div className="mt-2">
             <Row k="Brand" v={BRAND} />
             <Row k="Firmware" v="v2.1.0-Cloud" />
-            <Row k="ESP32 cores" v={<span className="inline-flex items-center gap-2"><Led on size={7} /> Core 0 · <Led on size={7} /> Core 1</span>} />
+            <Row k="ESP32 cores" v={<span className="inline-flex items-center gap-2"><Led on size={7} /> Core 0 Â· <Led on size={7} /> Core 1</span>} />
             <Row k="Uptime" v={uptime} />
           </div>
         </Card>
@@ -620,7 +620,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
   );
 }
 
-/* ───────────────────────── PWA install ───────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ PWA install â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
@@ -739,7 +739,7 @@ function InstallSheet({ view, onUseWeb, onInstall, onBack }: {
   );
 }
 
-/* ───────────────────────── Shell ───────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Shell â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 const NAV: { id: Tab; label: string; I: typeof Settings }[] = [
   { id: "dashboard", label: "Dashboard", I: LayoutDashboard },

@@ -1,7 +1,7 @@
-{
-  "name": "8tins FeedMaster - BSF Climate Control",
-  "short_name": "8tins BSF",
-  "description": "Black Soldier Fly Climate Control & Telemetry Dashboard",
+﻿{
+  "name": "8tins FeedMaster",
+  "short_name": "8tins FeedMaster",
+  "description": "8tins FeedMaster — BSF Climate Control Dashboard",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#101B2A",

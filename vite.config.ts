@@ -11,9 +11,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon-32x32.png', 'apple-touch-icon.png'],
       manifest: {
-        name: '8tins FeedMaster - BSF Climate Control',
-        short_name: '8tins BSF',
-        description: 'Black Soldier Fly Climate Control & Telemetry Dashboard',
+        name: '8tins FeedMaster',
+        short_name: '8tins FeedMaster',
+        description: '8tins FeedMaster — BSF Climate Control Dashboard',
         theme_color: '#101B2A',
         background_color: '#101B2A',
         display: 'standalone',
