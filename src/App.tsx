@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, AlertTriangle, CheckCircle2, Clock, Cpu, Download, Fan, Flame, Globe,
   LayoutDashboard, Lock, Minus, MoreVertical, Plus, Power, Radio, Settings,
@@ -10,6 +10,7 @@ import {
 const FIREBASE_BASE_URL = "https://tins-feedmaster-default-rtdb.firebaseio.com";
 const TELEMETRY_URL = `${FIREBASE_BASE_URL}/telemetry.json`;
 const COMMANDS_URL  = `${FIREBASE_BASE_URL}/commands.json`;
+const LOGS_URL      = `${FIREBASE_BASE_URL}/logs.json`;
 
 /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Types & constants â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
@@ -480,7 +481,92 @@ function Trends({ s }: { s: Sim }) {
   const line = (arr: number[], Y: (v: number) => number) => arr.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
   const area = `${line(ts, Yt)} L${X(n - 1)},${H - pb} L${X(0)},${H - pb} Z`;
   const stat = (a: number[]) => ({ min: Math.min(...a), max: Math.max(...a), avg: a.reduce((x, y) => x + y, 0) / a.length });
-  const st = stat(ts), sh = stat(hs);
+    const st = stat(ts), sh = stat(hs);
+  const [exporting, setExporting] = useState<"week" | "month" | "year" | null>(null);
+  const [exportMsg, setExportMsg] = useState<string>("");
+
+  const exportCsv = async (range: "week" | "month" | "year") => {
+    setExporting(range);
+    setExportMsg("Fetching archived logs from cloud...");
+    try {
+      const days = range === "week" ? 7 : range === "month" ? 30 : 365;
+      const cutoffSec = Math.floor(Date.now() / 1000) - days * 86400;
+      const res = await fetch(LOGS_URL, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const raw = await res.json();
+
+      if (!raw || typeof raw !== "object") {
+        setExportMsg("No archived logs found yet. Logs save automatically every 10 minutes.");
+        setExporting(null);
+        return;
+      }
+
+      const rows = Object.values(raw as Record<string, any>)
+        .filter((r) => r && Number(r.ts) >= cutoffSec)
+        .sort((a, b) => Number(a.ts) - Number(b.ts));
+
+      if (rows.length === 0) {
+        setExportMsg(`No logs recorded within the past ${days} days yet.`);
+        setExporting(null);
+        return;
+      }
+
+      const header = [
+        "Date (CAT)",
+        "Time (CAT)",
+        "Avg Temp (C)",
+        "Avg Humidity (%)",
+        "Sensor 1 Temp (C)",
+        "Sensor 1 RH (%)",
+        "Sensor 2 Temp (C)",
+        "Sensor 2 RH (%)",
+        "Sensor 3 Temp (C)",
+        "Sensor 3 RH (%)",
+        "Mode",
+        "Heater",
+        "Cooler/Fan",
+      ].join(",");
+
+      const csvLines = rows.map((r) => {
+        const d = new Date(Number(r.ts) * 1000);
+        const dateStr = d.toLocaleDateString("en-CA");
+        const timeStr = d.toLocaleTimeString("en-GB", { hour12: false });
+        const fmt = (v: unknown) => (v === undefined || v === null || Number(v) < 0 ? "FAULT" : String(v));
+        return [
+          dateStr,
+          timeStr,
+          fmt(r.tAvg),
+          fmt(r.hAvg),
+          fmt(r.s1T),
+          fmt(r.s1H),
+          fmt(r.s2T),
+          fmt(r.s2H),
+          fmt(r.s3T),
+          fmt(r.s3H),
+          r.mode ?? "AUTO",
+          Number(r.heat) === 1 ? "ON" : "OFF",
+          Number(r.cool) === 1 ? "ON" : "OFF",
+        ].join(",");
+      });
+
+      const blob = new Blob([[header, ...csvLines].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const today = new Date().toLocaleDateString("en-CA");
+      a.href = url;
+      a.download = `8tins_FeedMaster_${range}_report_${today}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      setExportMsg(`Downloaded ${rows.length} records (${days}-day ${range} report).`);
+    } catch (err) {
+      setExportMsg("Failed to download logs. Check internet connection or Firebase rules.");
+    } finally {
+      setExporting(null);
+    }
+  };
   return (
     <div className="space-y-5">
       <Card>
@@ -544,6 +630,54 @@ function Trends({ s }: { s: Sim }) {
         ))}
       </div>
       <p className="text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Average over window: {st.avg.toFixed(2)} Â°C Â· {sh.avg.toFixed(1)} % RH</p>
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <Label>Historical Climate Reports (CSV / Excel)</Label>
+            <p className="mt-1 text-xs text-[#A9BBCD]">
+              Archived every 10 minutes with all 3 probes, chamber averages, and heater/cooler activity.
+            </p>
+          </div>
+          <span className="rounded border border-[#28415C] bg-[#101B2A] px-2.5 py-1 text-[11px] text-[#40D6C3]" style={{ fontFamily: MONO }}>
+            144 LOGS / DAY
+          </span>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <button
+            onClick={() => exportCsv("week")}
+            disabled={exporting !== null}
+            className="flex items-center justify-center gap-2 rounded-lg border border-[#40D6C3]/50 bg-[#101B2A] px-4 py-3 text-sm font-semibold text-[#F4F7FA] transition hover:border-[#40D6C3] hover:bg-[#40D6C3]/10 disabled:opacity-50"
+          >
+            <Download size={16} className="text-[#40D6C3]" />
+            {exporting === "week" ? "Exporting..." : "Weekly (7 Days)"}
+          </button>
+
+          <button
+            onClick={() => exportCsv("month")}
+            disabled={exporting !== null}
+            className="flex items-center justify-center gap-2 rounded-lg border border-[#40D6C3]/50 bg-[#101B2A] px-4 py-3 text-sm font-semibold text-[#F4F7FA] transition hover:border-[#40D6C3] hover:bg-[#40D6C3]/10 disabled:opacity-50"
+          >
+            <Download size={16} className="text-[#40D6C3]" />
+            {exporting === "month" ? "Exporting..." : "Monthly (30 Days)"}
+          </button>
+
+          <button
+            onClick={() => exportCsv("year")}
+            disabled={exporting !== null}
+            className="flex items-center justify-center gap-2 rounded-lg bg-[#40D6C3] px-4 py-3 text-sm font-semibold text-[#101B2A] transition hover:brightness-110 disabled:opacity-50"
+          >
+            <Download size={16} />
+            {exporting === "year" ? "Exporting..." : "Yearly (365 Days)"}
+          </button>
+        </div>
+
+        {exportMsg && (
+          <p className="mt-3 text-xs text-[#40D6C3]" style={{ fontFamily: MONO }}>
+            {exportMsg}
+          </p>
+        )}
+      </Card>
     </div>
   );
 }
