@@ -464,22 +464,6 @@ function Climate({ s, onDispatch }: {
     });
   };
 
-  const stepAcTemp = (delta: number) => {
-    if (!manual) return;
-    const nextAcT = clamp(acSetTemp + delta, 16, 30);
-    onDispatch({
-      target: nextAcT,
-      relays: {
-        ...s.relays,
-        acPower: true,
-        acMode,
-        acSetTemp: nextAcT,
-        heat: acMode === "HEAT",
-        cool: acMode === "COOL",
-      },
-    });
-  };
-
   const toggleHumidifier = () => {
     if (!manual) return;
     const nextH = !humidifierOn;
@@ -560,13 +544,11 @@ function Climate({ s, onDispatch }: {
               </button>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-[#28415C] bg-[#101B2A] px-3 py-2">
-              <span className="text-xs text-[#A9BBCD]">AC IR Setpoint</span>
-              <div className="flex items-center gap-2">
-                <button disabled={!manual} onClick={() => stepAcTemp(-1)} className="flex h-8 w-8 items-center justify-center rounded border border-[#28415C] text-[#F4F7FA] disabled:opacity-40"><Minus size={14} /></button>
-                <span className="w-12 text-center text-sm font-semibold text-[#40D6C3]" style={{ fontFamily: MONO }}>{acSetTemp}°C</span>
-                <button disabled={!manual} onClick={() => stepAcTemp(1)} className="flex h-8 w-8 items-center justify-center rounded border border-[#28415C] text-[#F4F7FA] disabled:opacity-40"><Plus size={14} /></button>
-              </div>
+            <div className="flex items-center justify-between rounded-lg border border-[#28415C] bg-[#101B2A] px-3 py-2.5">
+              <span className="text-xs text-[#A9BBCD]">Full-Stroke IR Drive</span>
+              <span className="text-xs font-semibold text-[#40D6C3]" style={{ fontFamily: MONO }}>
+                {acMode === "COOL" ? "MAX COOL · 16°C" : "MAX HEAT · 30°C"}
+              </span>
             </div>
           </div>
         </Card>
