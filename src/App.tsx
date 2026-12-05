@@ -479,10 +479,10 @@ function Climate({ s, onDispatch }: {
       <div className="space-y-5">
         <Setpoint id="temp" label="Target temperature" target={s.target} current={s.temp} min={T_MIN} max={T_MAX} step={0.5} digits={1}
           unit="°C" tick="°" color={C.teal} onChange={setTarget}
-          note="Set the desired room temperature (24\u201335 \u00B0C)." />
+          note="Set the desired room temperature (24-35 °C)." />
         <Setpoint id="hum" label="Target humidity" target={s.targetHum} current={s.hum} min={H_MIN} max={H_MAX} step={1} digits={0}
           unit="% RH" tick="%" color={C.warn} onChange={setTargetHum}
-          note="Ideal BSF humidity range is 60\u201370 % RH." />
+          note="Ideal BSF humidity range is 60-70 % RH." />
       </div>
 
       <div className="space-y-5">
