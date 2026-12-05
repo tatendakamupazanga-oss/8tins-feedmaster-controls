@@ -5,7 +5,7 @@ import {
   ShieldCheck, SlidersHorizontal, Snowflake, Thermometer, TrendingUp, Wind, X,
 } from "lucide-react";
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Firebase Config Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ───────────────────────── Firebase Config ───────────────────────── */
 // PASTE YOUR FIREBASE REALTIME DATABASE BASE URL HERE (NO trailing slash):
 const FIREBASE_BASE_URL = "https://tins-feedmaster-default-rtdb.firebaseio.com";
 const TELEMETRY_URL = `${FIREBASE_BASE_URL}/telemetry.json`;
@@ -13,11 +13,19 @@ const COMMANDS_URL  = `${FIREBASE_BASE_URL}/commands.json`;
 const LOGS_URL      = `${FIREBASE_BASE_URL}/logs.json`;
 const EVENTS_URL    = `${FIREBASE_BASE_URL}/events.json`;
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Types & constants Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ───────────────────────── Types & constants ───────────────────────── */
 
 type Tab = "dashboard" | "climate" | "trends" | "settings";
 type Mode = "AUTO" | "MANUAL";
-type Relays = { fan: boolean; heat: boolean; cool: boolean; acPower?: boolean; acMode?: "HEAT" | "COOL"; acSetTemp?: number; humidifier?: boolean };
+type Relays = {
+  fan: boolean;
+  heat: boolean;
+  cool: boolean;
+  acPower?: boolean;
+  acMode?: "HEAT" | "COOL";
+  acSetTemp?: number;
+  humidifier?: boolean;
+};
 type SensorReading = { temp: number; hum: number };
 type SensorsState = { s1: SensorReading; s2: SensorReading; s3: SensorReading; active: number };
 type Point = { t: number; temp: number; hum: number; label: string };
@@ -25,7 +33,7 @@ type Sim = {
   temp: number; hum: number; target: number; targetHum: number; mode: Mode; relays: Relays;
   sensors: SensorsState;
   history: Point[]; latency: number; rssi: number; tick: number; ipAddress: string;
-  lastSyncMs: number;
+  lastSyncMs: number; espOnline: boolean; lastUptimeSec: number; lastHardwareBeatMs: number;
 };
 
 const C = {
@@ -56,7 +64,7 @@ function initial(): Sim {
   const h = seed();
   return {
     temp: h[59].temp, hum: h[59].hum, target: 30, targetHum: 65, mode: "AUTO",
-    relays: { fan: true, heat: false, cool: false },
+    relays: { fan: true, heat: false, cool: false, acPower: false, acMode: "HEAT", acSetTemp: 30, humidifier: true },
     sensors: {
       s1: { temp: -1, hum: -1 },
       s2: { temp: -1, hum: -1 },
@@ -64,7 +72,7 @@ function initial(): Sim {
       active: 0,
     },
     history: h, latency: 24, rssi: -58, tick: 0,
-    ipAddress: "Connecting...", lastSyncMs: Date.now(),
+    ipAddress: "Connecting...", lastSyncMs: Date.now(), espOnline: true, lastUptimeSec: -1, lastHardwareBeatMs: Date.now(),
   };
 }
 
@@ -75,7 +83,7 @@ const humStatus = (h: number, target: number) => {
   return d <= 3 ? { l: "OPTIMAL", c: C.ok } : d <= 6 ? { l: "MARGINAL", c: C.warn } : { l: "OUT OF RANGE", c: C.bad };
 };
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Primitives Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ───────────────────────── Primitives ───────────────────────── */
 
 function Card({ children, className = "", glow }: { children: ReactNode; className?: string; glow?: string }) {
   return (
@@ -131,7 +139,7 @@ function Readout({ value, unit, size = "text-5xl" }: { value: string; unit: stri
   );
 }
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Dashboard Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ───────────────────────── Dashboard ───────────────────────── */
 
 function DriftMeter({ delta }: { delta: number }) {
   const pos = clamp(((delta + 3) / 6) * 100, 2, 98);
@@ -165,7 +173,7 @@ function HumBar({ hum, target }: { hum: number; target: number }) {
         />
       </div>
       <div className="mt-1.5 flex justify-between text-[11px] text-[#A9BBCD]/80" style={{ fontFamily: MONO }}>
-        <span>40%</span><span>ideal 60Ã¢â‚¬â€œ70% Ã‚Â· target tick</span><span>90%</span>
+        <span>40%</span><span>ideal 60–70% · target tick</span><span>90%</span>
       </div>
     </div>
   );
@@ -181,7 +189,7 @@ function SensorCard({ name, pin, zone, reading }: { name: string; pin: string; z
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="text-sm font-semibold text-[#F4F7FA]">{name}</div>
-          <div className="text-[11px] text-[#A9BBCD]" style={{ fontFamily: MONO }}>{pin} Â· {zone}</div>
+          <div className="text-[11px] text-[#A9BBCD]" style={{ fontFamily: MONO }}>{pin} · {zone}</div>
         </div>
         <Badge
           label={fullOnline ? "ONLINE" : anyOnline ? "PARTIAL" : "FAULT"}
@@ -194,7 +202,7 @@ function SensorCard({ name, pin, zone, reading }: { name: string; pin: string; z
             {tempOk ? (
               <>
                 <span className="text-2xl font-semibold text-[#F4F7FA]">{reading.temp.toFixed(1)}</span>
-                <span className="ml-1 text-xs text-[#40D6C3]">Â°C</span>
+                <span className="ml-1 text-xs text-[#40D6C3]">°C</span>
               </>
             ) : (
               <span className="text-xs font-semibold text-[#E74C3C]">TEMP FAULT</span>
@@ -253,9 +261,28 @@ function Dashboard({ s }: { s: Sim }) {
   const dtMin = Math.max(0.05, (Date.now() - prev.t) / 60000);
   const rate = ((s.temp - prev.temp) / dtMin) || 0;
   const margin = Math.min(s.temp - T_MIN, T_MAX - s.temp);
-  const airflow = s.relays.fan ? 112 + (s.tick % 7) * 2.3 : 0;
+
+  const acPower = s.relays.acPower ?? (s.relays.heat || s.relays.cool);
+  const acMode = s.relays.acMode ?? (s.relays.cool ? "COOL" : "HEAT");
+  const acSetTemp = s.relays.acSetTemp ?? Math.round(s.target);
+  const acHeatingOn = acPower && acMode === "HEAT";
+  const acCoolingOn = acPower && acMode === "COOL";
+  const humidifierOn = s.relays.humidifier ?? s.relays.fan;
+
   return (
     <div className="space-y-5">
+      {!s.espOnline && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E74C3C]/60 bg-[#E74C3C]/15 px-4 py-3 text-xs text-[#F4F7FA]">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle size={16} className="shrink-0 text-[#E74C3C]" />
+            <span>
+              <strong className="text-[#E74C3C]">ESP32 CONTROLLER OFFLINE:</strong> No live heartbeat received for over 45s. Showing last recorded chamber readings.
+            </span>
+          </div>
+          <span className="shrink-0 text-[#A9BBCD]" style={{ fontFamily: MONO }}>OFFLINE</span>
+        </div>
+      )}
+
       {/* Top Chamber Averages */}
       <div className="grid gap-5 lg:grid-cols-2">
         <Card glow={`${ts.c}33`}>
@@ -264,11 +291,11 @@ function Dashboard({ s }: { s: Sim }) {
             <Badge label={ts.l} color={ts.c} />
           </div>
           <div className="mt-4 flex items-end justify-between">
-            <Readout value={s.temp.toFixed(1)} unit="Ã‚Â°C" />
+            <Readout value={s.temp.toFixed(1)} unit="°C" />
             <div className="text-right text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>
-              <div>Target: <span className="text-[#F4F7FA]">{s.target.toFixed(1)} Ã‚Â°C</span></div>
+              <div>Target: <span className="text-[#F4F7FA]">{s.target.toFixed(1)} °C</span></div>
               <div className="mt-1" style={{ color: Math.abs(rate) < 0.3 ? C.muted : C.warn }}>
-                {rate >= 0 ? "Ã¢â€“Â²" : "Ã¢â€“Â¼"} {Math.abs(rate).toFixed(2)} Ã‚Â°C/min
+                {rate >= 0 ? "▲" : "▼"} {Math.abs(rate).toFixed(2)}°C/min
               </div>
             </div>
           </div>
@@ -284,7 +311,7 @@ function Dashboard({ s }: { s: Sim }) {
             <div className="text-right text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>
               <div>Target: <span className="text-[#F4F7FA]">{s.targetHum.toFixed(1)} % RH</span></div>
               <div className="mt-1" style={{ color: Math.abs(s.hum - s.targetHum) <= 3 ? C.muted : C.warn }}>
-                {s.hum - s.targetHum >= 0 ? "+" : "Ã¢Ë†â€™"}{Math.abs(s.hum - s.targetHum).toFixed(1)} % vs target
+                {s.hum - s.targetHum >= 0 ? "+" : "−"}{Math.abs(s.hum - s.targetHum).toFixed(1)} % vs target
               </div>
             </div>
           </div>
@@ -307,28 +334,28 @@ function Dashboard({ s }: { s: Sim }) {
         </div>
       </div>
 
-      {/* Facility Actuators */}
+      {/* Facility Actuators (AUX Split-Unit AC + Humidifier Contactor) */}
       <div>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-[#F4F7FA]">Facility actuators</h2>
           <span className="text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Mode: {s.mode}</span>
         </div>
         <div className="grid gap-5 sm:grid-cols-3">
-          <Actuator name="Circulation fan" on={s.relays.fan} kind="fan" />
-          <Actuator name="Heating element" on={s.relays.heat} kind="heat" />
-          <Actuator name="Cooling unit" on={s.relays.cool} kind="cool" />
+          <Actuator name="Humidifier / Mister" on={humidifierOn} kind="fan" />
+          <Actuator name={acHeatingOn ? `AUX AC Heating (${acSetTemp}°C)` : "AUX AC Heating"} on={acHeatingOn} kind="heat" />
+          <Actuator name={acCoolingOn ? `AUX AC Cooling (${acSetTemp}°C)` : "AUX AC Cooling"} on={acCoolingOn} kind="cool" />
         </div>
       </div>
 
       {/* Bottom Metric Strip */}
       <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[#28415C] bg-[#28415C] sm:grid-cols-3">
         {[
-          { i: Wind, l: "Airflow estimate", v: airflow.toFixed(0), u: "mÃ‚Â³/h" },
-          { i: ShieldCheck, l: "Thermal safety margin", v: margin.toFixed(1), u: "Ã‚Â°C to limit", warn: margin < 2 },
-          { i: Activity, l: "Link latency", v: String(s.latency), u: "ms" },
+          { i: Cpu, l: "AUX AC IR Setpoint", v: acPower ? `${acMode} ${acSetTemp}` : "STANDBY", u: acPower ? "°C" : "" },
+          { i: ShieldCheck, l: "Thermal safety margin", v: margin.toFixed(1), u: "°C to limit", warn: margin < 2 },
+          { i: Activity, l: "Cloud link", v: s.espOnline ? String(s.latency) : "OFFLINE", u: s.espOnline ? "ms" : "", warn: !s.espOnline },
         ].map(({ i: I, l, v, u, warn }) => (
           <div key={l} className="flex items-center gap-3 bg-[#1A2A3D] px-5 py-4">
-            <I size={18} className={warn ? "text-[#F39C12]" : "text-[#40D6C3]"} />
+            <I size={18} className={warn ? "text-[#E74C3C]" : "text-[#40D6C3]"} />
             <div>
               <div className="text-xs text-[#A9BBCD]">{l}</div>
               <div className="text-lg font-semibold text-[#F4F7FA]" style={{ fontFamily: MONO }}>
@@ -342,7 +369,7 @@ function Dashboard({ s }: { s: Sim }) {
   );
 }
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Climate control Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ───────────────────────── Climate ───────────────────────── */
 
 function Dial({ id, target, current, min, max, digits, unit, tick, color }: {
   id: string; target: number; current: number; min: number; max: number; digits: number; unit: string; tick: string; color: string;
@@ -470,11 +497,11 @@ function Climate({ s, onDispatch }: {
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-5">
         <Setpoint id="temp" label="Target temperature (synced with AUX AC)" target={s.target} current={s.temp} min={18} max={32} step={0.5} digits={1}
-          unit="Â°C" tick="Â°" color={C.teal} onChange={setTarget}
+          unit="°C" tick="°" color={C.teal} onChange={setTarget}
           note="Adjusting target updates chamber bounds and sends the setpoint directly to the AUX split-unit AC." />
         <Setpoint id="hum" label="Target humidity (Humidifier / Mister)" target={s.targetHum} current={s.hum} min={H_MIN} max={H_MAX} step={1} digits={0}
           unit="% RH" tick="%" color={C.warn} onChange={setTargetHum}
-          note="Ideal BSF range is 60â€“70 % RH. Auto safety cap: max 10 min misting + 5 min soak pause." />
+          note="Ideal BSF range is 60–70 % RH. Auto safety cap: max 10 min misting + 5 min soak pause." />
       </div>
 
       <div className="space-y-5">
@@ -506,7 +533,7 @@ function Climate({ s, onDispatch }: {
               <Power size={18} style={{ color: acPower ? C.teal : "#56708C" }} />
               <span className="flex-1 text-sm text-[#F4F7FA]">AUX AC Power</span>
               <span className="text-[11px] font-semibold tracking-widest" style={{ fontFamily: MONO, color: acPower ? C.teal : "#56708C" }}>
-                {acPower ? `ON (${acMode} ${acSetTemp}Â°C)` : "OFF"}
+                {acPower ? `ON (${acMode} ${acSetTemp}°C)` : "OFF"}
               </span>
               <span className="relative h-5 w-9 rounded-full border border-[#28415C] bg-[#101B2A]">
                 <span className="absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all" style={{ left: acPower ? 18 : 2, background: acPower ? C.teal : "#56708C" }} />
@@ -538,7 +565,7 @@ function Climate({ s, onDispatch }: {
               <span className="text-xs text-[#A9BBCD]">AC IR Setpoint</span>
               <div className="flex items-center gap-2">
                 <button disabled={!manual} onClick={() => stepAcTemp(-1)} className="flex h-8 w-8 items-center justify-center rounded border border-[#28415C] text-[#F4F7FA] disabled:opacity-40"><Minus size={14} /></button>
-                <span className="w-12 text-center text-sm font-semibold text-[#40D6C3]" style={{ fontFamily: MONO }}>{acSetTemp}Â°C</span>
+                <span className="w-12 text-center text-sm font-semibold text-[#40D6C3]" style={{ fontFamily: MONO }}>{acSetTemp}°C</span>
                 <button disabled={!manual} onClick={() => stepAcTemp(1)} className="flex h-8 w-8 items-center justify-center rounded border border-[#28415C] text-[#F4F7FA] disabled:opacity-40"><Plus size={14} /></button>
               </div>
             </div>
@@ -547,7 +574,7 @@ function Climate({ s, onDispatch }: {
 
         <Card>
           <div className="flex items-center justify-between">
-            <Label>Humidifier / Mister (Relay CH2 â†’ Contactor)</Label>
+            <Label>Humidifier / Mister (Relay CH2 → Contactor)</Label>
             {!manual && <span className="flex items-center gap-1 text-xs text-[#A9BBCD]"><Lock size={12} /> Locked in AUTO</span>}
           </div>
           <div className="mt-3">
@@ -569,6 +596,8 @@ function Climate({ s, onDispatch }: {
     </div>
   );
 }
+
+/* ───────────────────────── Trends & Digital Logbook ───────────────────────── */
 
 function DigitalLogbookCard() {
   const [events, setEvents] = useState<any[]>([]);
@@ -707,6 +736,7 @@ function DigitalLogbookCard() {
     </Card>
   );
 }
+
 function Trends({ s }: { s: Sim }) {
   const W = 800, H = 300, pl = 44, pr = 44, pt = 16, pb = 30;
   const h = s.history, n = h.length;
@@ -722,7 +752,7 @@ function Trends({ s }: { s: Sim }) {
   const line = (arr: number[], Y: (v: number) => number) => arr.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
   const area = `${line(ts, Yt)} L${X(n - 1)},${H - pb} L${X(0)},${H - pb} Z`;
   const stat = (a: number[]) => ({ min: Math.min(...a), max: Math.max(...a), avg: a.reduce((x, y) => x + y, 0) / a.length });
-    const st = stat(ts), sh = stat(hs);
+  const st = stat(ts), sh = stat(hs);
   const [exporting, setExporting] = useState<"week" | "month" | "year" | null>(null);
   const [exportMsg, setExportMsg] = useState<string>("");
 
@@ -802,7 +832,7 @@ function Trends({ s }: { s: Sim }) {
       URL.revokeObjectURL(url);
 
       setExportMsg(`Downloaded ${rows.length} records (${days}-day ${range} report).`);
-    } catch (err) {
+    } catch {
       setExportMsg("Failed to download logs. Check internet connection or Firebase rules.");
     } finally {
       setExporting(null);
@@ -812,9 +842,9 @@ function Trends({ s }: { s: Sim }) {
     <div className="space-y-5">
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Label>Live telemetry Ã‚Â· last 2 minutes</Label>
+          <Label>Live telemetry · last 2 minutes</Label>
           <div className="flex gap-4 text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>
-            <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-[#40D6C3]" /> Temp Ã‚Â°C</span>
+            <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-[#40D6C3]" /> Temp °C</span>
             <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-[#F39C12]" /> RH %</span>
           </div>
         </div>
@@ -859,8 +889,8 @@ function Trends({ s }: { s: Sim }) {
       </Card>
       <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
         {[
-          { l: "Temp min", v: st.min.toFixed(1), u: "Ã‚Â°C", c: C.teal },
-          { l: "Temp max", v: st.max.toFixed(1), u: "Ã‚Â°C", c: C.teal },
+          { l: "Temp min", v: st.min.toFixed(1), u: "°C", c: C.teal },
+          { l: "Temp max", v: st.max.toFixed(1), u: "°C", c: C.teal },
           { l: "RH min", v: sh.min.toFixed(1), u: "%", c: C.warn },
           { l: "RH max", v: sh.max.toFixed(1), u: "%", c: C.warn },
         ].map((x) => (
@@ -870,7 +900,7 @@ function Trends({ s }: { s: Sim }) {
           </Card>
         ))}
       </div>
-      <p className="text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Average over window: {st.avg.toFixed(2)} Ã‚Â°C Ã‚Â· {sh.avg.toFixed(1)} % RH</p>
+      <p className="text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Average over window: {st.avg.toFixed(2)} °C · {sh.avg.toFixed(1)} % RH</p>
       <DigitalLogbookCard />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -924,7 +954,7 @@ function Trends({ s }: { s: Sim }) {
   );
 }
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Settings Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ───────────────────────── Settings ───────────────────────── */
 
 function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; onInstall: () => void }) {
   const [hot, setHot] = useState<"idle" | "confirm" | "active">("idle");
@@ -942,7 +972,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
       <Card>
         <div className="flex items-center justify-between">
           <Label>Wi-Fi connection</Label>
-          <Badge label="SYNCED" color={C.ok} />
+          <Badge label={s.espOnline ? "SYNCED" : "OFFLINE"} color={s.espOnline ? C.ok : C.bad} />
         </div>
         <div className="mt-4 flex items-end gap-4">
           <div className="flex h-10 items-end gap-1" aria-label={`Signal ${bars} of 4`}>
@@ -956,7 +986,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
           <Row k="SSID" v="Tate / Farm Wi-Fi" />
           <Row k="IP address" v={s.ipAddress} />
           <Row k="Active sensors" v={`${s.sensors.active} of 3 online`} />
-          <Row k="Latency" v={`${s.latency} ms`} />
+          <Row k="Latency" v={s.espOnline ? `${s.latency} ms` : "Offline"} />
         </div>
       </Card>
 
@@ -981,7 +1011,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
           {hot === "active" && (
             <div className="mt-4 rounded-lg border border-[#2ECC71]/50 bg-[#2ECC71]/10 p-3">
               <p className="flex items-center gap-2 text-sm text-[#F4F7FA]"><CheckCircle2 size={16} className="text-[#2ECC71]" /> Hotspot active</p>
-              <p className="mt-1 text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Join Ã¢â‚¬Å“8Tins-Feedmaster-APÃ¢â‚¬Â, then open 192.168.4.1</p>
+              <p className="mt-1 text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Join “8Tins-Feedmaster-AP”, then open 192.168.4.1</p>
               <button onClick={() => setHot("idle")} className="mt-3 w-full rounded-md border border-[#28415C] py-2 text-sm text-[#A9BBCD] hover:text-[#F4F7FA]">Stop hotspot</button>
             </div>
           )}
@@ -1005,7 +1035,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
           <div className="mt-2">
             <Row k="Brand" v={BRAND} />
             <Row k="Firmware" v="v2.1.0-Cloud" />
-            <Row k="ESP32 cores" v={<span className="inline-flex items-center gap-2"><Led on size={7} /> Core 0 Ã‚Â· <Led on size={7} /> Core 1</span>} />
+            <Row k="ESP32 cores" v={<span className="inline-flex items-center gap-2"><Led on={s.espOnline} size={7} /> Core 0 · <Led on={s.espOnline} size={7} /> Core 1</span>} />
             <Row k="Uptime" v={uptime} />
           </div>
         </Card>
@@ -1014,7 +1044,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
   );
 }
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ PWA install Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ───────────────────────── PWA install ───────────────────────── */
 
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
@@ -1133,7 +1163,7 @@ function InstallSheet({ view, onUseWeb, onInstall, onBack }: {
   );
 }
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Shell Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ───────────────────────── Shell ───────────────────────── */
 
 const NAV: { id: Tab; label: string; I: typeof Settings }[] = [
   { id: "dashboard", label: "Dashboard", I: LayoutDashboard },
@@ -1142,16 +1172,21 @@ const NAV: { id: Tab; label: string; I: typeof Settings }[] = [
   { id: "settings", label: "Settings", I: Settings },
 ];
 
-function Heartbeat({ latency }: { latency: number }) {
+function Heartbeat({ latency, online }: { latency: number; online: boolean }) {
   return (
     <div className="rounded-lg border border-[#28415C] bg-[#101B2A] p-3">
       <div className="flex items-center justify-between text-xs text-[#A9BBCD]">
-        <span className="flex items-center gap-2"><Led on size={7} /> Telemetry live</span>
-        <span style={{ fontFamily: MONO }}>{latency} ms</span>
+        <span className="flex items-center gap-2">
+          <Led on={online} color={online ? C.ok : C.bad} size={7} />
+          {online ? "Telemetry live" : "ESP32 offline"}
+        </span>
+        <span style={{ fontFamily: MONO }}>{online ? `${latency} ms` : "OFFLINE"}</span>
       </div>
       <svg viewBox="0 0 200 40" className="mt-2 w-full" aria-hidden>
         <path d="M0 20 H60 L68 20 L74 6 L82 34 L88 20 H120 L128 20 L134 12 L140 28 L146 20 H200" fill="none" stroke={C.border} strokeWidth="1.5" />
-        <path className="ie-hb" d="M0 20 H60 L68 20 L74 6 L82 34 L88 20 H120 L128 20 L134 12 L140 28 L146 20 H200" fill="none" stroke={C.teal} strokeWidth="1.8" pathLength={100} style={{ filter: "drop-shadow(0 0 3px #40D6C3)" }} />
+        {online && (
+          <path className="ie-hb" d="M0 20 H60 L68 20 L74 6 L82 34 L88 20 H120 L128 20 L134 12 L140 28 L146 20 H200" fill="none" stroke={C.teal} strokeWidth="1.8" pathLength={100} style={{ filter: "drop-shadow(0 0 3px #40D6C3)" }} />
+        )}
       </svg>
     </div>
   );
@@ -1181,7 +1216,7 @@ export default function App() {
     }
   };
 
-  // Push remote commands (Mode, Target Setpoints, Manual Relays) to Firebase /commands.json
+  // Push remote commands (Mode, Target Setpoints, AUX AC IR, Humidifier Contactor) to Firebase /commands.json
   const dispatchCommand = (patch: { mode?: Mode; target?: number; targetHum?: number; relays?: Relays }) => {
     lastUserCmdRef.current = Date.now();
     setS((prev) => {
@@ -1201,6 +1236,10 @@ export default function App() {
             operatingMode: next.mode,
             targetTemperature: next.target,
             targetHumidity: next.targetHum,
+            acPower: next.relays.acPower ?? (next.relays.heat || next.relays.cool),
+            acMode: next.relays.acMode ?? (next.relays.cool ? "COOL" : "HEAT"),
+            acSetTemp: next.relays.acSetTemp ?? Math.round(next.target),
+            humidifier: next.relays.humidifier ?? next.relays.fan,
             heater: next.relays.heat,
             cooler: next.relays.cool,
             fan: next.relays.fan,
@@ -1255,12 +1294,23 @@ export default function App() {
           const relays: Relays = holdLocalControl
             ? p.relays
             : {
-                fan: data.fanStatus === "RUNNING" || data.fanStatus === true,
+                fan: data.humidifierStatus === "RUNNING" || data.fanStatus === "RUNNING" || data.fanStatus === true,
                 heat: data.heaterStatus === "RUNNING" || data.heaterStatus === true,
                 cool: data.coolerStatus === "RUNNING" || data.coolerStatus === true,
+                acPower: typeof data.acPower === "boolean" ? data.acPower : (data.heaterStatus === "RUNNING" || data.coolerStatus === "RUNNING"),
+                acMode: data.acMode === "COOL" ? "COOL" : "HEAT",
+                acSetTemp: typeof data.acSetTemp === "number" ? data.acSetTemp : Math.round(target),
+                humidifier: data.humidifierStatus === "RUNNING" || data.fanStatus === "RUNNING",
               };
 
           const history = [...p.history.slice(-59), { t: now, temp, hum, label: clock(new Date(now)) }];
+
+          const hasNewHardwareBeat =
+            (typeof data.uptimeSec === "number" && data.uptimeSec !== p.lastUptimeSec) ||
+            temp !== p.temp ||
+            hum !== p.hum ||
+            p.tick === 0;
+          const nextBeatMs = hasNewHardwareBeat ? now : p.lastHardwareBeatMs;
 
           return {
             ...p,
@@ -1282,6 +1332,9 @@ export default function App() {
             tick: p.tick + 1,
             ipAddress: data.ipAddress || p.ipAddress,
             lastSyncMs: now,
+            lastUptimeSec: typeof data.uptimeSec === "number" ? data.uptimeSec : p.lastUptimeSec,
+            lastHardwareBeatMs: nextBeatMs,
+            espOnline: data.wifiConnected === false ? false : now - nextBeatMs < 45000,
           };
         });
       } catch {
@@ -1333,7 +1386,7 @@ export default function App() {
           ))}
         </nav>
         <div className="mt-auto space-y-3">
-          <Heartbeat latency={s.latency} />
+          <Heartbeat latency={s.latency} online={s.espOnline} />
           <div className="text-[11px] text-[#A9BBCD]/70">Powered by Techsphere Africa</div>
         </div>
       </aside>
@@ -1354,8 +1407,8 @@ export default function App() {
                 <Download size={14} /> Install App
               </button>
             )}
-            <Badge label={alarm ? "ALARM" : s.mode} color={alarm ? C.bad : C.teal} />
-            <Power size={16} className="text-[#2ECC71]" aria-label="Unit online" />
+            <Badge label={!s.espOnline ? "OFFLINE" : alarm ? "ALARM" : s.mode} color={!s.espOnline ? C.bad : alarm ? C.bad : C.teal} />
+            <Power size={16} className={s.espOnline ? "text-[#2ECC71]" : "text-[#E74C3C]"} aria-label={s.espOnline ? "Unit online" : "Unit offline"} />
           </div>
         </header>
 
@@ -1381,4 +1434,3 @@ export default function App() {
     </div>
   );
 }
-
