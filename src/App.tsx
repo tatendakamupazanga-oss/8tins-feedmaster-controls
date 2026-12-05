@@ -1,22 +1,23 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+﻿import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, AlertTriangle, CheckCircle2, Clock, Cpu, Download, Fan, Flame, Globe,
   LayoutDashboard, Lock, Minus, MoreVertical, Plus, Power, Radio, Settings,
   ShieldCheck, SlidersHorizontal, Snowflake, Thermometer, TrendingUp, Wind, X,
 } from "lucide-react";
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Firebase Config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Firebase Config Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 // PASTE YOUR FIREBASE REALTIME DATABASE BASE URL HERE (NO trailing slash):
 const FIREBASE_BASE_URL = "https://tins-feedmaster-default-rtdb.firebaseio.com";
 const TELEMETRY_URL = `${FIREBASE_BASE_URL}/telemetry.json`;
 const COMMANDS_URL  = `${FIREBASE_BASE_URL}/commands.json`;
 const LOGS_URL      = `${FIREBASE_BASE_URL}/logs.json`;
+const EVENTS_URL    = `${FIREBASE_BASE_URL}/events.json`;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Types & constants â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Types & constants Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 
 type Tab = "dashboard" | "climate" | "trends" | "settings";
 type Mode = "AUTO" | "MANUAL";
-type Relays = { fan: boolean; heat: boolean; cool: boolean };
+type Relays = { fan: boolean; heat: boolean; cool: boolean; acPower?: boolean; acMode?: "HEAT" | "COOL"; acSetTemp?: number; humidifier?: boolean };
 type SensorReading = { temp: number; hum: number };
 type SensorsState = { s1: SensorReading; s2: SensorReading; s3: SensorReading; active: number };
 type Point = { t: number; temp: number; hum: number; label: string };
@@ -74,7 +75,7 @@ const humStatus = (h: number, target: number) => {
   return d <= 3 ? { l: "OPTIMAL", c: C.ok } : d <= 6 ? { l: "MARGINAL", c: C.warn } : { l: "OUT OF RANGE", c: C.bad };
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Primitives â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Primitives Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 
 function Card({ children, className = "", glow }: { children: ReactNode; className?: string; glow?: string }) {
   return (
@@ -130,7 +131,7 @@ function Readout({ value, unit, size = "text-5xl" }: { value: string; unit: stri
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Dashboard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Dashboard Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 
 function DriftMeter({ delta }: { delta: number }) {
   const pos = clamp(((delta + 3) / 6) * 100, 2, 98);
@@ -164,7 +165,7 @@ function HumBar({ hum, target }: { hum: number; target: number }) {
         />
       </div>
       <div className="mt-1.5 flex justify-between text-[11px] text-[#A9BBCD]/80" style={{ fontFamily: MONO }}>
-        <span>40%</span><span>ideal 60â€“70% Â· target tick</span><span>90%</span>
+        <span>40%</span><span>ideal 60Ã¢â‚¬â€œ70% Ã‚Â· target tick</span><span>90%</span>
       </div>
     </div>
   );
@@ -180,7 +181,7 @@ function SensorCard({ name, pin, zone, reading }: { name: string; pin: string; z
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="text-sm font-semibold text-[#F4F7FA]">{name}</div>
-          <div className="text-[11px] text-[#A9BBCD]" style={{ fontFamily: MONO }}>{pin} · {zone}</div>
+          <div className="text-[11px] text-[#A9BBCD]" style={{ fontFamily: MONO }}>{pin} Â· {zone}</div>
         </div>
         <Badge
           label={fullOnline ? "ONLINE" : anyOnline ? "PARTIAL" : "FAULT"}
@@ -193,7 +194,7 @@ function SensorCard({ name, pin, zone, reading }: { name: string; pin: string; z
             {tempOk ? (
               <>
                 <span className="text-2xl font-semibold text-[#F4F7FA]">{reading.temp.toFixed(1)}</span>
-                <span className="ml-1 text-xs text-[#40D6C3]">°C</span>
+                <span className="ml-1 text-xs text-[#40D6C3]">Â°C</span>
               </>
             ) : (
               <span className="text-xs font-semibold text-[#E74C3C]">TEMP FAULT</span>
@@ -263,11 +264,11 @@ function Dashboard({ s }: { s: Sim }) {
             <Badge label={ts.l} color={ts.c} />
           </div>
           <div className="mt-4 flex items-end justify-between">
-            <Readout value={s.temp.toFixed(1)} unit="Â°C" />
+            <Readout value={s.temp.toFixed(1)} unit="Ã‚Â°C" />
             <div className="text-right text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>
-              <div>Target: <span className="text-[#F4F7FA]">{s.target.toFixed(1)} Â°C</span></div>
+              <div>Target: <span className="text-[#F4F7FA]">{s.target.toFixed(1)} Ã‚Â°C</span></div>
               <div className="mt-1" style={{ color: Math.abs(rate) < 0.3 ? C.muted : C.warn }}>
-                {rate >= 0 ? "â–²" : "â–¼"} {Math.abs(rate).toFixed(2)} Â°C/min
+                {rate >= 0 ? "Ã¢â€“Â²" : "Ã¢â€“Â¼"} {Math.abs(rate).toFixed(2)} Ã‚Â°C/min
               </div>
             </div>
           </div>
@@ -283,7 +284,7 @@ function Dashboard({ s }: { s: Sim }) {
             <div className="text-right text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>
               <div>Target: <span className="text-[#F4F7FA]">{s.targetHum.toFixed(1)} % RH</span></div>
               <div className="mt-1" style={{ color: Math.abs(s.hum - s.targetHum) <= 3 ? C.muted : C.warn }}>
-                {s.hum - s.targetHum >= 0 ? "+" : "âˆ’"}{Math.abs(s.hum - s.targetHum).toFixed(1)} % vs target
+                {s.hum - s.targetHum >= 0 ? "+" : "Ã¢Ë†â€™"}{Math.abs(s.hum - s.targetHum).toFixed(1)} % vs target
               </div>
             </div>
           </div>
@@ -322,8 +323,8 @@ function Dashboard({ s }: { s: Sim }) {
       {/* Bottom Metric Strip */}
       <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[#28415C] bg-[#28415C] sm:grid-cols-3">
         {[
-          { i: Wind, l: "Airflow estimate", v: airflow.toFixed(0), u: "mÂ³/h" },
-          { i: ShieldCheck, l: "Thermal safety margin", v: margin.toFixed(1), u: "Â°C to limit", warn: margin < 2 },
+          { i: Wind, l: "Airflow estimate", v: airflow.toFixed(0), u: "mÃ‚Â³/h" },
+          { i: ShieldCheck, l: "Thermal safety margin", v: margin.toFixed(1), u: "Ã‚Â°C to limit", warn: margin < 2 },
           { i: Activity, l: "Link latency", v: String(s.latency), u: "ms" },
         ].map(({ i: I, l, v, u, warn }) => (
           <div key={l} className="flex items-center gap-3 bg-[#1A2A3D] px-5 py-4">
@@ -341,7 +342,7 @@ function Dashboard({ s }: { s: Sim }) {
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Climate control â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Climate control Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 
 function Dial({ id, target, current, min, max, digits, unit, tick, color }: {
   id: string; target: number; current: number; min: number; max: number; digits: number; unit: string; tick: string; color: string;
@@ -391,32 +392,89 @@ function Setpoint({ id, label, target, current, min, max, step, digits, unit, ti
 
 function Climate({ s, onDispatch }: {
   s: Sim;
-  onDispatch: (patch: { mode?: Mode; target?: number; targetHum?: number; relays?: Relays }) => void;
+  onDispatch: (patch: { mode?: Mode; target?: number; targetHum?: number; relays?: Relays; operatorNote?: string }) => void;
 }) {
   const manual = s.mode === "MANUAL";
-  const setTarget = (v: number) => onDispatch({ target: clamp(Math.round(v * 2) / 2, T_MIN, T_MAX) });
-  const setTargetHum = (v: number) => onDispatch({ targetHum: clamp(Math.round(v), H_MIN, H_MAX) });
-  const toggle = (k: keyof Relays) => {
-    if (s.mode !== "MANUAL") return;
-    const r = { ...s.relays, [k]: !s.relays[k] };
-    if (k === "heat" && r.heat) r.cool = false; // interlock: never energize heat + cool together
-    if (k === "cool" && r.cool) r.heat = false;
-    onDispatch({ relays: r });
+  const acPower = s.relays.acPower ?? (s.relays.heat || s.relays.cool);
+  const acMode: "HEAT" | "COOL" = s.relays.acMode ?? (s.relays.cool ? "COOL" : "HEAT");
+  const acSetTemp = s.relays.acSetTemp ?? Math.round(s.target);
+  const humidifierOn = s.relays.humidifier ?? s.relays.fan;
+
+  const setTarget = (v: number) => {
+    const nextT = clamp(Math.round(v * 2) / 2, 18, 32);
+    onDispatch({
+      target: nextT,
+      relays: { ...s.relays, acSetTemp: clamp(Math.round(nextT), 16, 30) },
+    });
   };
-  const rows: { k: keyof Relays; n: string; I: typeof Fan; c: string }[] = [
-    { k: "fan", n: "Circulation fan", I: Fan, c: C.teal },
-    { k: "heat", n: "Heating element", I: Flame, c: C.warn },
-    { k: "cool", n: "Cooling unit", I: Snowflake, c: C.chill },
-  ];
+  const setTargetHum = (v: number) => onDispatch({ targetHum: clamp(Math.round(v), H_MIN, H_MAX) });
+
+  const toggleAcPower = () => {
+    if (!manual) return;
+    const nextPower = !acPower;
+    onDispatch({
+      relays: {
+        ...s.relays,
+        acPower: nextPower,
+        acMode,
+        acSetTemp,
+        heat: nextPower && acMode === "HEAT",
+        cool: nextPower && acMode === "COOL",
+      },
+    });
+  };
+
+  const setAcMode = (nextMode: "HEAT" | "COOL") => {
+    if (!manual) return;
+    onDispatch({
+      relays: {
+        ...s.relays,
+        acPower: true,
+        acMode: nextMode,
+        acSetTemp,
+        heat: nextMode === "HEAT",
+        cool: nextMode === "COOL",
+      },
+    });
+  };
+
+  const stepAcTemp = (delta: number) => {
+    if (!manual) return;
+    const nextAcT = clamp(acSetTemp + delta, 16, 30);
+    onDispatch({
+      target: nextAcT,
+      relays: {
+        ...s.relays,
+        acPower: true,
+        acMode,
+        acSetTemp: nextAcT,
+        heat: acMode === "HEAT",
+        cool: acMode === "COOL",
+      },
+    });
+  };
+
+  const toggleHumidifier = () => {
+    if (!manual) return;
+    const nextH = !humidifierOn;
+    onDispatch({
+      relays: {
+        ...s.relays,
+        humidifier: nextH,
+        fan: nextH,
+      },
+    });
+  };
+
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-5">
-        <Setpoint id="temp" label="Target temperature" target={s.target} current={s.temp} min={T_MIN} max={T_MAX} step={0.5} digits={1}
+        <Setpoint id="temp" label="Target temperature (synced with AUX AC)" target={s.target} current={s.temp} min={18} max={32} step={0.5} digits={1}
           unit="Â°C" tick="Â°" color={C.teal} onChange={setTarget}
-          note={`Safe larval bounds: ${T_MIN.toFixed(1)}â€“${T_MAX.toFixed(1)} Â°C. Moves in 0.5 Â°C steps.`} />
-        <Setpoint id="hum" label="Target humidity" target={s.targetHum} current={s.hum} min={H_MIN} max={H_MAX} step={1} digits={0}
+          note="Adjusting target updates chamber bounds and sends the setpoint directly to the AUX split-unit AC." />
+        <Setpoint id="hum" label="Target humidity (Humidifier / Mister)" target={s.targetHum} current={s.hum} min={H_MIN} max={H_MAX} step={1} digits={0}
           unit="% RH" tick="%" color={C.warn} onChange={setTargetHum}
-          note={`Ideal BSF range is 60â€“70 % RH. Settable ${H_MIN}â€“${H_MAX} % in 1 % steps.`} />
+          note="Ideal BSF range is 60â€“70 % RH. Auto safety cap: max 10 min misting + 5 min soak pause." />
       </div>
 
       <div className="space-y-5">
@@ -431,41 +489,224 @@ function Climate({ s, onDispatch }: {
           </div>
           <p className="mt-3 flex items-start gap-2 text-xs text-[#A9BBCD]">
             {manual ? <AlertTriangle size={14} className="mt-0.5 shrink-0 text-[#F39C12]" /> : <Cpu size={14} className="mt-0.5 shrink-0 text-[#40D6C3]" />}
-            {manual ? "Remote manual override active. Toggle relays below to command the ESP32." : "Relays are driven automatically by the ESP32 around your temperature and humidity setpoints."}
+            {manual ? "Manual override active. Control AUX AC power/mode/temp and Humidifier contactor below." : "AUTO active: 5-min AC anti-short-cycle protection & 10-min Humidifier safety cap enforced."}
           </p>
         </Card>
 
         <Card>
           <div className="flex items-center justify-between">
-            <Label>Manual relays</Label>
+            <Label>AUX Split-Unit AC (IR Control)</Label>
             {!manual && <span className="flex items-center gap-1 text-xs text-[#A9BBCD]"><Lock size={12} /> Locked in AUTO</span>}
           </div>
-          <div className="mt-3 space-y-2">
-            {rows.map(({ k, n, I, c }) => {
-              const on = s.relays[k];
-              return (
-                <button key={k} disabled={!manual} onClick={() => toggle(k)} aria-pressed={on}
-                  className={`flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${manual ? "hover:border-[#40D6C3]/60" : "cursor-not-allowed opacity-60"}`}
-                  style={{ borderColor: on ? `${c}77` : C.border, background: on ? `${c}12` : C.base, boxShadow: on ? `0 0 18px -6px ${c}` : undefined }}>
-                  <I size={18} style={{ color: on ? c : "#56708C" }} />
-                  <span className="flex-1 text-sm text-[#F4F7FA]">{n}</span>
-                  <span className="text-[11px] font-semibold tracking-widest" style={{ fontFamily: MONO, color: on ? c : "#56708C" }}>{on ? "ENERGIZED" : "OFF"}</span>
-                  <span className="relative h-5 w-9 rounded-full border border-[#28415C] bg-[#101B2A]">
-                    <span className="absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all" style={{ left: on ? 18 : 2, background: on ? c : "#56708C", boxShadow: on ? `0 0 8px ${c}` : undefined }} />
-                  </span>
-                </button>
-              );
-            })}
+
+          <div className="mt-3 space-y-3">
+            <button disabled={!manual} onClick={toggleAcPower} aria-pressed={acPower}
+              className={`flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${manual ? "hover:border-[#40D6C3]/60" : "cursor-not-allowed opacity-60"}`}
+              style={{ borderColor: acPower ? `${C.teal}77` : C.border, background: acPower ? `${C.teal}12` : C.base }}>
+              <Power size={18} style={{ color: acPower ? C.teal : "#56708C" }} />
+              <span className="flex-1 text-sm text-[#F4F7FA]">AUX AC Power</span>
+              <span className="text-[11px] font-semibold tracking-widest" style={{ fontFamily: MONO, color: acPower ? C.teal : "#56708C" }}>
+                {acPower ? `ON (${acMode} ${acSetTemp}Â°C)` : "OFF"}
+              </span>
+              <span className="relative h-5 w-9 rounded-full border border-[#28415C] bg-[#101B2A]">
+                <span className="absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all" style={{ left: acPower ? 18 : 2, background: acPower ? C.teal : "#56708C" }} />
+              </span>
+            </button>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button disabled={!manual} onClick={() => setAcMode("HEAT")}
+                className={`flex items-center justify-center gap-2 rounded-lg border py-2.5 text-xs font-semibold transition ${!manual ? "cursor-not-allowed opacity-60" : ""}`}
+                style={{
+                  borderColor: acPower && acMode === "HEAT" ? C.warn : C.border,
+                  background: acPower && acMode === "HEAT" ? `${C.warn}20` : C.base,
+                  color: acPower && acMode === "HEAT" ? C.warn : C.muted,
+                }}>
+                <Flame size={15} /> AC HEAT
+              </button>
+              <button disabled={!manual} onClick={() => setAcMode("COOL")}
+                className={`flex items-center justify-center gap-2 rounded-lg border py-2.5 text-xs font-semibold transition ${!manual ? "cursor-not-allowed opacity-60" : ""}`}
+                style={{
+                  borderColor: acPower && acMode === "COOL" ? C.chill : C.border,
+                  background: acPower && acMode === "COOL" ? `${C.chill}20` : C.base,
+                  color: acPower && acMode === "COOL" ? C.chill : C.muted,
+                }}>
+                <Snowflake size={15} /> AC COOL
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-[#28415C] bg-[#101B2A] px-3 py-2">
+              <span className="text-xs text-[#A9BBCD]">AC IR Setpoint</span>
+              <div className="flex items-center gap-2">
+                <button disabled={!manual} onClick={() => stepAcTemp(-1)} className="flex h-8 w-8 items-center justify-center rounded border border-[#28415C] text-[#F4F7FA] disabled:opacity-40"><Minus size={14} /></button>
+                <span className="w-12 text-center text-sm font-semibold text-[#40D6C3]" style={{ fontFamily: MONO }}>{acSetTemp}Â°C</span>
+                <button disabled={!manual} onClick={() => stepAcTemp(1)} className="flex h-8 w-8 items-center justify-center rounded border border-[#28415C] text-[#F4F7FA] disabled:opacity-40"><Plus size={14} /></button>
+              </div>
+            </div>
           </div>
-          <p className="mt-3 text-xs text-[#A9BBCD]">Interlock: energizing heating switches cooling off, and the reverse.</p>
+        </Card>
+
+        <Card>
+          <div className="flex items-center justify-between">
+            <Label>Humidifier / Mister (Relay CH2 â†’ Contactor)</Label>
+            {!manual && <span className="flex items-center gap-1 text-xs text-[#A9BBCD]"><Lock size={12} /> Locked in AUTO</span>}
+          </div>
+          <div className="mt-3">
+            <button disabled={!manual} onClick={toggleHumidifier} aria-pressed={humidifierOn}
+              className={`flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${manual ? "hover:border-[#40D6C3]/60" : "cursor-not-allowed opacity-60"}`}
+              style={{ borderColor: humidifierOn ? `${C.warn}77` : C.border, background: humidifierOn ? `${C.warn}12` : C.base }}>
+              <Wind size={18} style={{ color: humidifierOn ? C.warn : "#56708C" }} />
+              <span className="flex-1 text-sm text-[#F4F7FA]">Humidifier / Mister</span>
+              <span className="text-[11px] font-semibold tracking-widest" style={{ fontFamily: MONO, color: humidifierOn ? C.warn : "#56708C" }}>
+                {humidifierOn ? "ENERGIZED" : "OFF"}
+              </span>
+              <span className="relative h-5 w-9 rounded-full border border-[#28415C] bg-[#101B2A]">
+                <span className="absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all" style={{ left: humidifierOn ? 18 : 2, background: humidifierOn ? C.warn : "#56708C" }} />
+              </span>
+            </button>
+          </div>
         </Card>
       </div>
     </div>
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Trends â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function DigitalLogbookCard() {
+  const [events, setEvents] = useState<any[]>([]);
+  const [noteInput, setNoteInput] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
 
+  const loadEvents = async () => {
+    try {
+      const res = await fetch(EVENTS_URL, { cache: "no-store" });
+      if (!res.ok) return;
+      const raw = await res.json();
+      if (!raw || typeof raw !== "object") return;
+      const list = Object.values(raw as Record<string, any>)
+        .filter((e) => e && e.ts)
+        .sort((a, b) => Number(b.ts) - Number(a.ts));
+      setEvents(list);
+    } catch {}
+  };
+
+  useEffect(() => {
+    loadEvents();
+    const id = setInterval(loadEvents, 10000);
+    return () => clearInterval(id);
+  }, []);
+
+  const addOperatorNote = async () => {
+    const txt = noteInput.trim();
+    if (!txt) return;
+    setSavingNote(true);
+    try {
+      await fetch(EVENTS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ts: Math.floor(Date.now() / 1000),
+          device: "NOTE",
+          action: txt,
+          source: "OPERATOR",
+          durationSec: 0,
+        }),
+      });
+      setNoteInput("");
+      await loadEvents();
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const todayStr = new Date().toLocaleDateString("en-CA");
+  const todayEvents = events.filter((e) => new Date(Number(e.ts) * 1000).toLocaleDateString("en-CA") === todayStr);
+
+  const sumSec = (filterFn: (e: any) => boolean) =>
+    todayEvents.filter(filterFn).reduce((acc, e) => acc + (Number(e.durationSec) || 0), 0);
+
+  const fmtHrsMins = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const h = Math.floor(m / 60);
+    const remM = m % 60;
+    return h > 0 ? `${h}h ${remM}m` : `${remM}m ${sec % 60}s`;
+  };
+
+  const humidSecToday = sumSec((e) => e.device === "HUMIDIFIER");
+  const acHeatSecToday = sumSec((e) => e.device === "AC" && String(e.action).includes("HEAT"));
+  const acCoolSecToday = sumSec((e) => e.device === "AC" && String(e.action).includes("COOL"));
+
+  return (
+    <Card>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <Label>Digital Activity & Runtime Logbook</Label>
+          <p className="mt-1 text-xs text-[#A9BBCD]">
+            Replaces manual paper logbook: records every AUX AC & Humidifier switch, setpoint step, and runtime duration.
+          </p>
+        </div>
+        <span className="rounded border border-[#28415C] bg-[#101B2A] px-2.5 py-1 text-[11px] text-[#40D6C3]" style={{ fontFamily: MONO }}>
+          TODAY&apos;S RUNTIMES
+        </span>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-lg border border-[#28415C] bg-[#101B2A] p-3">
+          <div className="text-[11px] text-[#A9BBCD]">AC Heating Today</div>
+          <div className="mt-1 text-lg font-semibold text-[#F39C12]" style={{ fontFamily: MONO }}>{fmtHrsMins(acHeatSecToday)}</div>
+        </div>
+        <div className="rounded-lg border border-[#28415C] bg-[#101B2A] p-3">
+          <div className="text-[11px] text-[#A9BBCD]">AC Cooling Today</div>
+          <div className="mt-1 text-lg font-semibold text-[#8FE9F5]" style={{ fontFamily: MONO }}>{fmtHrsMins(acCoolSecToday)}</div>
+        </div>
+        <div className="rounded-lg border border-[#28415C] bg-[#101B2A] p-3">
+          <div className="text-[11px] text-[#A9BBCD]">Humidifier / Mister Today</div>
+          <div className="mt-1 text-lg font-semibold text-[#40D6C3]" style={{ fontFamily: MONO }}>{fmtHrsMins(humidSecToday)}</div>
+        </div>
+      </div>
+
+      <div className="mt-4 flex gap-2">
+        <input
+          type="text"
+          value={noteInput}
+          onChange={(e) => setNoteInput(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && addOperatorNote()}
+          placeholder="Add operator logbook note (e.g., Flight activity good, Opened door 10 mins)..."
+          className="flex-1 rounded-lg border border-[#28415C] bg-[#101B2A] px-3 py-2 text-xs text-[#F4F7FA] placeholder-[#56708C] focus:border-[#40D6C3] focus:outline-none"
+        />
+        <button
+          onClick={addOperatorNote}
+          disabled={savingNote || !noteInput.trim()}
+          className="rounded-lg bg-[#40D6C3] px-4 py-2 text-xs font-semibold text-[#101B2A] transition hover:brightness-110 disabled:opacity-50"
+        >
+          {savingNote ? "Saving..." : "Log Note"}
+        </button>
+      </div>
+
+      <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">
+        {events.length === 0 ? (
+          <p className="py-4 text-center text-xs text-[#A9BBCD]">No activity events recorded yet. Events appear automatically when AC or Humidifier switches.</p>
+        ) : (
+          events.slice(0, 40).map((ev, idx) => {
+            const d = new Date(Number(ev.ts) * 1000);
+            const timeLabel = `${d.toLocaleDateString("en-CA")} ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+            const badgeColor = ev.device === "AC" ? C.teal : ev.device === "HUMIDIFIER" ? C.warn : C.muted;
+            return (
+              <div key={idx} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#28415C]/70 bg-[#101B2A]/80 px-3 py-2 text-xs">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[#A9BBCD]" style={{ fontFamily: MONO }}>{timeLabel}</span>
+                  <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold" style={{ fontFamily: MONO, background: `${badgeColor}20`, color: badgeColor }}>
+                    {ev.device}
+                  </span>
+                  <span className="text-[#F4F7FA]">{ev.action}</span>
+                </div>
+                <span className="text-[10px] text-[#A9BBCD]" style={{ fontFamily: MONO }}>[{ev.source}]</span>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </Card>
+  );
+}
 function Trends({ s }: { s: Sim }) {
   const W = 800, H = 300, pl = 44, pr = 44, pt = 16, pb = 30;
   const h = s.history, n = h.length;
@@ -571,9 +812,9 @@ function Trends({ s }: { s: Sim }) {
     <div className="space-y-5">
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Label>Live telemetry Â· last 2 minutes</Label>
+          <Label>Live telemetry Ã‚Â· last 2 minutes</Label>
           <div className="flex gap-4 text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>
-            <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-[#40D6C3]" /> Temp Â°C</span>
+            <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-[#40D6C3]" /> Temp Ã‚Â°C</span>
             <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 bg-[#F39C12]" /> RH %</span>
           </div>
         </div>
@@ -618,8 +859,8 @@ function Trends({ s }: { s: Sim }) {
       </Card>
       <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
         {[
-          { l: "Temp min", v: st.min.toFixed(1), u: "Â°C", c: C.teal },
-          { l: "Temp max", v: st.max.toFixed(1), u: "Â°C", c: C.teal },
+          { l: "Temp min", v: st.min.toFixed(1), u: "Ã‚Â°C", c: C.teal },
+          { l: "Temp max", v: st.max.toFixed(1), u: "Ã‚Â°C", c: C.teal },
           { l: "RH min", v: sh.min.toFixed(1), u: "%", c: C.warn },
           { l: "RH max", v: sh.max.toFixed(1), u: "%", c: C.warn },
         ].map((x) => (
@@ -629,7 +870,8 @@ function Trends({ s }: { s: Sim }) {
           </Card>
         ))}
       </div>
-      <p className="text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Average over window: {st.avg.toFixed(2)} Â°C Â· {sh.avg.toFixed(1)} % RH</p>
+      <p className="text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Average over window: {st.avg.toFixed(2)} Ã‚Â°C Ã‚Â· {sh.avg.toFixed(1)} % RH</p>
+      <DigitalLogbookCard />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -682,7 +924,7 @@ function Trends({ s }: { s: Sim }) {
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Settings â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Settings Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 
 function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; onInstall: () => void }) {
   const [hot, setHot] = useState<"idle" | "confirm" | "active">("idle");
@@ -739,7 +981,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
           {hot === "active" && (
             <div className="mt-4 rounded-lg border border-[#2ECC71]/50 bg-[#2ECC71]/10 p-3">
               <p className="flex items-center gap-2 text-sm text-[#F4F7FA]"><CheckCircle2 size={16} className="text-[#2ECC71]" /> Hotspot active</p>
-              <p className="mt-1 text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Join â€œ8Tins-Feedmaster-APâ€, then open 192.168.4.1</p>
+              <p className="mt-1 text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Join Ã¢â‚¬Å“8Tins-Feedmaster-APÃ¢â‚¬Â, then open 192.168.4.1</p>
               <button onClick={() => setHot("idle")} className="mt-3 w-full rounded-md border border-[#28415C] py-2 text-sm text-[#A9BBCD] hover:text-[#F4F7FA]">Stop hotspot</button>
             </div>
           )}
@@ -763,7 +1005,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
           <div className="mt-2">
             <Row k="Brand" v={BRAND} />
             <Row k="Firmware" v="v2.1.0-Cloud" />
-            <Row k="ESP32 cores" v={<span className="inline-flex items-center gap-2"><Led on size={7} /> Core 0 Â· <Led on size={7} /> Core 1</span>} />
+            <Row k="ESP32 cores" v={<span className="inline-flex items-center gap-2"><Led on size={7} /> Core 0 Ã‚Â· <Led on size={7} /> Core 1</span>} />
             <Row k="Uptime" v={uptime} />
           </div>
         </Card>
@@ -772,7 +1014,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ PWA install â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ PWA install Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
@@ -891,7 +1133,7 @@ function InstallSheet({ view, onUseWeb, onInstall, onBack }: {
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Shell â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Shell Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 
 const NAV: { id: Tab; label: string; I: typeof Settings }[] = [
   { id: "dashboard", label: "Dashboard", I: LayoutDashboard },
