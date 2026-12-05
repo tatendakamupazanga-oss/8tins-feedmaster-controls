@@ -264,7 +264,7 @@ function Dashboard({ s }: { s: Sim }) {
 
   const acPower = s.relays.acPower ?? (s.relays.heat || s.relays.cool);
   const acMode = s.relays.acMode ?? (s.relays.cool ? "COOL" : "HEAT");
-  const acSetTemp = s.relays.acSetTemp ?? Math.round(s.target);
+  const acSetTemp = s.relays.acSetTemp ?? (acMode === "COOL" ? 16 : 30);
   const acHeatingOn = acPower && acMode === "HEAT";
   const acCoolingOn = acPower && acMode === "COOL";
   const humidifierOn = s.relays.humidifier ?? s.relays.fan;
@@ -424,27 +424,25 @@ function Climate({ s, onDispatch }: {
   const manual = s.mode === "MANUAL";
   const acPower = s.relays.acPower ?? (s.relays.heat || s.relays.cool);
   const acMode: "HEAT" | "COOL" = s.relays.acMode ?? (s.relays.cool ? "COOL" : "HEAT");
-  const acSetTemp = s.relays.acSetTemp ?? Math.round(s.target);
+  const acSetTemp = s.relays.acSetTemp ?? (acMode === "COOL" ? 16 : 30);
   const humidifierOn = s.relays.humidifier ?? s.relays.fan;
 
   const setTarget = (v: number) => {
-    const nextT = clamp(Math.round(v * 2) / 2, 18, 32);
-    onDispatch({
-      target: nextT,
-      relays: { ...s.relays, acSetTemp: clamp(Math.round(nextT), 16, 30) },
-    });
+    const nextT = clamp(Math.round(v * 2) / 2, T_MIN, T_MAX);
+    onDispatch({ target: nextT });
   };
   const setTargetHum = (v: number) => onDispatch({ targetHum: clamp(Math.round(v), H_MIN, H_MAX) });
 
   const toggleAcPower = () => {
     if (!manual) return;
     const nextPower = !acPower;
+    const driveTemp = acMode === "COOL" ? 16 : 30;
     onDispatch({
       relays: {
         ...s.relays,
         acPower: nextPower,
         acMode,
-        acSetTemp,
+        acSetTemp: driveTemp,
         heat: nextPower && acMode === "HEAT",
         cool: nextPower && acMode === "COOL",
       },
@@ -453,12 +451,13 @@ function Climate({ s, onDispatch }: {
 
   const setAcMode = (nextMode: "HEAT" | "COOL") => {
     if (!manual) return;
+    const driveTemp = nextMode === "COOL" ? 16 : 30;
     onDispatch({
       relays: {
         ...s.relays,
         acPower: true,
         acMode: nextMode,
-        acSetTemp,
+        acSetTemp: driveTemp,
         heat: nextMode === "HEAT",
         cool: nextMode === "COOL",
       },
@@ -496,9 +495,9 @@ function Climate({ s, onDispatch }: {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-5">
-        <Setpoint id="temp" label="Target temperature (synced with AUX AC)" target={s.target} current={s.temp} min={18} max={32} step={0.5} digits={1}
+        <Setpoint id="temp" label="Chamber target temperature" target={s.target} current={s.temp} min={T_MIN} max={T_MAX} step={0.5} digits={1}
           unit="°C" tick="°" color={C.teal} onChange={setTarget}
-          note="Adjusting target updates chamber bounds and sends the setpoint directly to the AUX split-unit AC." />
+          note="Chamber target (24\u201335 \u00B0C). In AUTO, AC HEAT drives at 30 \u00B0C and AC COOL drives at 16 \u00B0C until target is reached." />
         <Setpoint id="hum" label="Target humidity (Humidifier / Mister)" target={s.targetHum} current={s.hum} min={H_MIN} max={H_MAX} step={1} digits={0}
           unit="% RH" tick="%" color={C.warn} onChange={setTargetHum}
           note="Ideal BSF range is 60–70 % RH. Auto safety cap: max 10 min misting + 5 min soak pause." />
