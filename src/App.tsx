@@ -264,7 +264,6 @@ function Dashboard({ s }: { s: Sim }) {
 
   const acPower = s.relays.acPower ?? (s.relays.heat || s.relays.cool);
   const acMode = s.relays.acMode ?? (s.relays.cool ? "COOL" : "HEAT");
-  const acSetTemp = s.relays.acSetTemp ?? (acMode === "COOL" ? 16 : 30);
   const acHeatingOn = acPower && acMode === "HEAT";
   const acCoolingOn = acPower && acMode === "COOL";
   const humidifierOn = s.relays.humidifier ?? s.relays.fan;
@@ -342,15 +341,15 @@ function Dashboard({ s }: { s: Sim }) {
         </div>
         <div className="grid gap-5 sm:grid-cols-3">
           <Actuator name="Humidifier / Mister" on={humidifierOn} kind="fan" />
-          <Actuator name={acHeatingOn ? `AUX AC Heating (${acSetTemp}°C)` : "AUX AC Heating"} on={acHeatingOn} kind="heat" />
-          <Actuator name={acCoolingOn ? `AUX AC Cooling (${acSetTemp}°C)` : "AUX AC Cooling"} on={acCoolingOn} kind="cool" />
+          <Actuator name="AC Heating" on={acHeatingOn} kind="heat" />
+          <Actuator name="AC Cooling" on={acCoolingOn} kind="cool" />
         </div>
       </div>
 
       {/* Bottom Metric Strip */}
       <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[#28415C] bg-[#28415C] sm:grid-cols-3">
         {[
-          { i: Cpu, l: "AUX AC IR Setpoint", v: acPower ? `${acMode} ${acSetTemp}` : "STANDBY", u: acPower ? "°C" : "" },
+          { i: Cpu, l: "Air Conditioner", v: acPower ? acMode : "STANDBY", u: "" },
           { i: ShieldCheck, l: "Thermal safety margin", v: margin.toFixed(1), u: "°C to limit", warn: margin < 2 },
           { i: Activity, l: "Cloud link", v: s.espOnline ? String(s.latency) : "OFFLINE", u: s.espOnline ? "ms" : "", warn: !s.espOnline },
         ].map(({ i: I, l, v, u, warn }) => (
@@ -424,7 +423,6 @@ function Climate({ s, onDispatch }: {
   const manual = s.mode === "MANUAL";
   const acPower = s.relays.acPower ?? (s.relays.heat || s.relays.cool);
   const acMode: "HEAT" | "COOL" = s.relays.acMode ?? (s.relays.cool ? "COOL" : "HEAT");
-  const acSetTemp = s.relays.acSetTemp ?? (acMode === "COOL" ? 16 : 30);
   const humidifierOn = s.relays.humidifier ?? s.relays.fan;
 
   const setTarget = (v: number) => {
@@ -479,12 +477,12 @@ function Climate({ s, onDispatch }: {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-5">
-        <Setpoint id="temp" label="Chamber target temperature" target={s.target} current={s.temp} min={T_MIN} max={T_MAX} step={0.5} digits={1}
+        <Setpoint id="temp" label="Target temperature" target={s.target} current={s.temp} min={T_MIN} max={T_MAX} step={0.5} digits={1}
           unit="°C" tick="°" color={C.teal} onChange={setTarget}
-          note="Chamber target (24\u201335 \u00B0C). In AUTO, AC HEAT drives at 30 \u00B0C and AC COOL drives at 16 \u00B0C until target is reached." />
-        <Setpoint id="hum" label="Target humidity (Humidifier / Mister)" target={s.targetHum} current={s.hum} min={H_MIN} max={H_MAX} step={1} digits={0}
+          note="Set the desired room temperature (24\u201335 \u00B0C)." />
+        <Setpoint id="hum" label="Target humidity" target={s.targetHum} current={s.hum} min={H_MIN} max={H_MAX} step={1} digits={0}
           unit="% RH" tick="%" color={C.warn} onChange={setTargetHum}
-          note="Ideal BSF range is 60–70 % RH. Auto safety cap: max 10 min misting + 5 min soak pause." />
+          note="Ideal BSF humidity range is 60\u201370 % RH." />
       </div>
 
       <div className="space-y-5">
@@ -499,13 +497,13 @@ function Climate({ s, onDispatch }: {
           </div>
           <p className="mt-3 flex items-start gap-2 text-xs text-[#A9BBCD]">
             {manual ? <AlertTriangle size={14} className="mt-0.5 shrink-0 text-[#F39C12]" /> : <Cpu size={14} className="mt-0.5 shrink-0 text-[#40D6C3]" />}
-            {manual ? "Manual override active. Control AUX AC power/mode/temp and Humidifier contactor below." : "AUTO active: 5-min AC anti-short-cycle protection & 10-min Humidifier safety cap enforced."}
+            {manual ? "Manual control active. Use the switches below." : "Automatic climate control is active."}
           </p>
         </Card>
 
         <Card>
           <div className="flex items-center justify-between">
-            <Label>AUX Split-Unit AC (IR Control)</Label>
+            <Label>Air Conditioner (AC)</Label>
             {!manual && <span className="flex items-center gap-1 text-xs text-[#A9BBCD]"><Lock size={12} /> Locked in AUTO</span>}
           </div>
 
@@ -516,7 +514,7 @@ function Climate({ s, onDispatch }: {
               <Power size={18} style={{ color: acPower ? C.teal : "#56708C" }} />
               <span className="flex-1 text-sm text-[#F4F7FA]">AUX AC Power</span>
               <span className="text-[11px] font-semibold tracking-widest" style={{ fontFamily: MONO, color: acPower ? C.teal : "#56708C" }}>
-                {acPower ? `ON (${acMode} ${acSetTemp}°C)` : "OFF"}
+                {acPower ? `ON (${acMode})` : "OFF"}
               </span>
               <span className="relative h-5 w-9 rounded-full border border-[#28415C] bg-[#101B2A]">
                 <span className="absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all" style={{ left: acPower ? 18 : 2, background: acPower ? C.teal : "#56708C" }} />
@@ -543,19 +541,12 @@ function Climate({ s, onDispatch }: {
                 <Snowflake size={15} /> AC COOL
               </button>
             </div>
-
-            <div className="flex items-center justify-between rounded-lg border border-[#28415C] bg-[#101B2A] px-3 py-2.5">
-              <span className="text-xs text-[#A9BBCD]">Full-Stroke IR Drive</span>
-              <span className="text-xs font-semibold text-[#40D6C3]" style={{ fontFamily: MONO }}>
-                {acMode === "COOL" ? "MAX COOL · 16°C" : "MAX HEAT · 30°C"}
-              </span>
-            </div>
           </div>
         </Card>
 
         <Card>
           <div className="flex items-center justify-between">
-            <Label>Humidifier / Mister (Relay CH2 → Contactor)</Label>
+            <Label>Humidifier / Mister</Label>
             {!manual && <span className="flex items-center gap-1 text-xs text-[#A9BBCD]"><Lock size={12} /> Locked in AUTO</span>}
           </div>
           <div className="mt-3">
