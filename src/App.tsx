@@ -949,6 +949,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
   );
   return (
     <div className="grid gap-5 lg:grid-cols-2">
+      <TechLockCard />
       <Card>
         <div className="flex items-center justify-between">
           <Label>Wi-Fi connection</Label>
@@ -1411,6 +1412,163 @@ export default function App() {
           </button>
         ))}
       </nav>
+    </div>
+  );
+}
+
+
+function TechLockCard() {
+  const [unlocked, setUnlocked] = useState(false);
+  const [pinInput, setPinInput] = useState("");
+  const [pinErr, setPinErr] = useState("");
+  const [currentPin, setCurrentPin] = useState("0000");
+  const [pulseSec, setPulseSec] = useState(8);
+  const [offMin, setOffMin] = useState(15);
+  const [newPin, setNewPin] = useState("0000");
+  const [savedMsg, setSavedMsg] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const loadTech = async () => {
+      try {
+        const res = await fetch("https://tins-feedmaster-default-rtdb.firebaseio.com/techConfig.json");
+        if (!res.ok || !active) return;
+        const v = await res.json();
+        if (v && active) {
+          const loadedPin = String(v.techPin ?? "0000");
+          setCurrentPin(loadedPin);
+          setPulseSec(Number(v.manPulseSec ?? 8));
+          setOffMin(Number(v.manOffMin ?? 15));
+          setNewPin(loadedPin);
+        }
+      } catch {}
+    };
+    loadTech();
+    return () => { active = false; };
+  }, []);
+
+  const handleUnlock = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pinInput.trim() === currentPin) {
+      setUnlocked(true);
+      setPinErr("");
+      setPinInput("");
+    } else {
+      setPinErr("Incorrect Technician PIN");
+    }
+  };
+
+  const handleSaveTech = async () => {
+    const cleanPin = /^\d{4}$/.test(newPin.trim()) ? newPin.trim() : currentPin;
+    const cleanOn = Math.max(1, Math.min(120, Number(pulseSec) || 8));
+    const cleanOff = Math.max(1, Math.min(120, Number(offMin) || 15));
+
+    await fetch("https://tins-feedmaster-default-rtdb.firebaseio.com/techConfig.json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        manPulseSec: cleanOn,
+        manOffMin: cleanOff,
+        techPin: cleanPin,
+        updatedAt: Math.floor(Date.now() / 1000),
+      }),
+    });
+    setCurrentPin(cleanPin);
+    setPulseSec(cleanOn);
+    setOffMin(cleanOff);
+    setSavedMsg("Saved & synced to ESP32 + HMI");
+    setTimeout(() => setSavedMsg(""), 3500);
+  };
+
+  return (
+    <div className="bg-[#0B1523] border border-[#1E3148] rounded-xl p-5 space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-sm font-semibold text-white tracking-wide uppercase">
+            Technician Humidifier Timer (Manual Mode)
+          </h3>
+          <p className="text-xs text-[#7E96B2] mt-0.5">
+            AUTO mode timings (8s splash / 10m soak) are permanently locked.
+          </p>
+        </div>
+        {unlocked && (
+          <button
+            type="button"
+            onClick={() => setUnlocked(false)}
+            className="px-3 py-1.5 text-xs rounded-lg bg-[#152538] text-[#9BB2CC] hover:text-white border border-[#27405E]"
+          >
+            Lock Section
+          </button>
+        )}
+      </div>
+
+      {!unlocked ? (
+        <form onSubmit={handleUnlock} className="flex flex-wrap items-center gap-3 pt-1">
+          <input
+            type="password"
+            maxLength={4}
+            inputMode="numeric"
+            placeholder="Enter 4-digit Tech PIN"
+            value={pinInput}
+            onChange={(e) => setPinInput(e.target.value)}
+            className="bg-[#070E18] border border-[#243B55] rounded-lg px-3 py-2 text-sm text-white w-48 focus:outline-none focus:border-[#2DD4BF]"
+          />
+          <button
+            type="submit"
+            className="px-4 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold tracking-wide"
+          >
+            Unlock Tech Settings
+          </button>
+          {pinErr && <span className="text-xs text-rose-400">{pinErr}</span>}
+        </form>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-[#1A2B40]">
+          <div>
+            <label className="block text-xs text-[#8FA7C4] mb-1">Manual Splash ON (Seconds)</label>
+            <input
+              type="number"
+              min={1}
+              max={120}
+              value={pulseSec}
+              onChange={(e) => setPulseSec(Number(e.target.value))}
+              className="w-full bg-[#070E18] border border-[#243B55] rounded-lg px-3 py-2 text-sm text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-[#8FA7C4] mb-1">Manual Cycle Wait OFF (Minutes)</label>
+            <input
+              type="number"
+              min={1}
+              max={120}
+              value={offMin}
+              onChange={(e) => setOffMin(Number(e.target.value))}
+              className="w-full bg-[#070E18] border border-[#243B55] rounded-lg px-3 py-2 text-sm text-white"
+            />
+            <span className="text-[11px] text-[#647E9C]">15 min = 4 cycles/hour</span>
+          </div>
+          <div>
+            <label className="block text-xs text-[#8FA7C4] mb-1">Change Technician PIN (4 Digits)</label>
+            <input
+              type="text"
+              maxLength={4}
+              inputMode="numeric"
+              value={newPin}
+              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              className="w-full bg-[#070E18] border border-[#243B55] rounded-lg px-3 py-2 text-sm text-white"
+            />
+          </div>
+          <div className="md:col-span-3 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleSaveTech}
+              className="px-4 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold"
+            >
+              Save & Sync to Controller
+            </button>
+            {savedMsg && <span className="text-xs text-emerald-400">{savedMsg}</span>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
