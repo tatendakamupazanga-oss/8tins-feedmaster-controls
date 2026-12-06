@@ -431,8 +431,15 @@ function Climate({ s, onDispatch }: {
   };
   const setTargetHum = (v: number) => onDispatch({ targetHum: clamp(Math.round(v), H_MIN, H_MAX) });
 
+  const [acCooldown, setAcCooldown] = useState(false);
+  const triggerAcCooldown = () => {
+    setAcCooldown(true);
+    setTimeout(() => setAcCooldown(false), 4000);
+  };
+
   const toggleAcPower = () => {
-    if (!manual) return;
+    if (!manual || acCooldown) return;
+    triggerAcCooldown();
     const nextPower = !acPower;
     const driveTemp = acMode === "COOL" ? 16 : 30;
     onDispatch({
@@ -448,7 +455,8 @@ function Climate({ s, onDispatch }: {
   };
 
   const setAcMode = (nextMode: "HEAT" | "COOL") => {
-    if (!manual) return;
+    if (!manual || acCooldown) return;
+    triggerAcCooldown();
     const driveTemp = nextMode === "COOL" ? 16 : 30;
     onDispatch({
       relays: {
@@ -508,7 +516,7 @@ function Climate({ s, onDispatch }: {
           </div>
 
           <div className="mt-3 space-y-3">
-            <button disabled={!manual} onClick={toggleAcPower} aria-pressed={acPower}
+            <button disabled={!manual || acCooldown} onClick={toggleAcPower} aria-pressed={acPower}
               className={`flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${manual ? "hover:border-[#40D6C3]/60" : "cursor-not-allowed opacity-60"}`}
               style={{ borderColor: acPower ? `${C.teal}77` : C.border, background: acPower ? `${C.teal}12` : C.base }}>
               <Power size={18} style={{ color: acPower ? C.teal : "#56708C" }} />
@@ -522,7 +530,7 @@ function Climate({ s, onDispatch }: {
             </button>
 
             <div className="grid grid-cols-2 gap-2">
-              <button disabled={!manual} onClick={() => setAcMode("HEAT")}
+              <button disabled={!manual || acCooldown} onClick={() => setAcMode("HEAT")}
                 className={`flex items-center justify-center gap-2 rounded-lg border py-2.5 text-xs font-semibold transition ${!manual ? "cursor-not-allowed opacity-60" : ""}`}
                 style={{
                   borderColor: acPower && acMode === "HEAT" ? C.warn : C.border,
@@ -531,7 +539,7 @@ function Climate({ s, onDispatch }: {
                 }}>
                 <Flame size={15} /> AC HEAT
               </button>
-              <button disabled={!manual} onClick={() => setAcMode("COOL")}
+              <button disabled={!manual || acCooldown} onClick={() => setAcMode("COOL")}
                 className={`flex items-center justify-center gap-2 rounded-lg border py-2.5 text-xs font-semibold transition ${!manual ? "cursor-not-allowed opacity-60" : ""}`}
                 style={{
                   borderColor: acPower && acMode === "COOL" ? C.chill : C.border,
