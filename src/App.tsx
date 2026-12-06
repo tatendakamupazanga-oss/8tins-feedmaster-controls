@@ -6,12 +6,12 @@ import {
 } from "lucide-react";
 
 /* ───────────────────────── Firebase Config ───────────────────────── */
-// PASTE YOUR FIREBASE REALTIME DATABASE BASE URL HERE (NO trailing slash):
 const FIREBASE_BASE_URL = "https://tins-feedmaster-default-rtdb.firebaseio.com";
-const TELEMETRY_URL = `${FIREBASE_BASE_URL}/telemetry.json`;
-const COMMANDS_URL  = `${FIREBASE_BASE_URL}/commands.json`;
-const LOGS_URL      = `${FIREBASE_BASE_URL}/logs.json`;
-const EVENTS_URL    = `${FIREBASE_BASE_URL}/events.json`;
+const TELEMETRY_URL   = `${FIREBASE_BASE_URL}/telemetry.json`;
+const COMMANDS_URL    = `${FIREBASE_BASE_URL}/commands.json`;
+const LOGS_URL        = `${FIREBASE_BASE_URL}/logs.json`;
+const EVENTS_URL      = `${FIREBASE_BASE_URL}/events.json`;
+const TECH_CONFIG_URL = `${FIREBASE_BASE_URL}/techConfig.json`;
 
 /* ───────────────────────── Types & constants ───────────────────────── */
 
@@ -25,6 +25,7 @@ type Relays = {
   acMode?: "HEAT" | "COOL";
   acSetTemp?: number;
   humidifier?: boolean;
+  humidManualLatch?: boolean;
 };
 type SensorReading = { temp: number; hum: number };
 type SensorsState = { s1: SensorReading; s2: SensorReading; s3: SensorReading; active: number };
@@ -32,6 +33,7 @@ type Point = { t: number; temp: number; hum: number; label: string };
 type Sim = {
   temp: number; hum: number; target: number; targetHum: number; mode: Mode; relays: Relays;
   sensors: SensorsState;
+  manPulseSec: number; manOffMin: number;
   history: Point[]; latency: number; rssi: number; tick: number; ipAddress: string;
   lastSyncMs: number; espOnline: boolean; lastUptimeSec: number; lastHardwareBeatMs: number;
 };
@@ -43,12 +45,11 @@ const C = {
 };
 const T_MIN = 24, T_MAX = 35;
 const H_MIN = 50, H_MAX = 80;
-const LOGO = "data:image/png;base64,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";
+const LOGO = "data:image/png;base64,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";
 const BRAND = "8tins FeedMaster";
 const MONO = "ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace";
 const SANS = "'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
-const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const clock = (d: Date) => d.toTimeString().slice(0, 8);
 
@@ -63,14 +64,20 @@ function seed(): Point[] {
 function initial(): Sim {
   const h = seed();
   return {
-    temp: h[59].temp, hum: h[59].hum, target: 30, targetHum: 65, mode: "AUTO",
-    relays: { fan: true, heat: false, cool: false, acPower: false, acMode: "HEAT", acSetTemp: 30, humidifier: true },
+    temp: h[59].temp, hum: h[59].hum, target: 27, targetHum: 65, mode: "AUTO",
+    relays: {
+      fan: false, heat: false, cool: false,
+      acPower: false, acMode: "HEAT", acSetTemp: 32,
+      humidifier: false, humidManualLatch: false,
+    },
     sensors: {
       s1: { temp: -1, hum: -1 },
       s2: { temp: -1, hum: -1 },
       s3: { temp: -1, hum: -1 },
       active: 0,
     },
+    manPulseSec: 8,
+    manOffMin: 15,
     history: h, latency: 24, rssi: -58, tick: 0,
     ipAddress: "Connecting...", lastSyncMs: Date.now(), espOnline: true, lastUptimeSec: -1, lastHardwareBeatMs: Date.now(),
   };
@@ -228,7 +235,7 @@ function SensorCard({ name, pin, zone, reading }: { name: string; pin: string; z
   );
 }
 
-function Actuator({ name, on, kind }: { name: string; on: boolean; kind: "fan" | "heat" | "cool" }) {
+function Actuator({ name, on, kind, subtext }: { name: string; on: boolean; kind: "fan" | "heat" | "cool"; subtext?: string }) {
   const color = kind === "heat" ? C.warn : kind === "cool" ? C.chill : C.teal;
   const Icon = kind === "fan" ? Fan : kind === "heat" ? Flame : Snowflake;
   return (
@@ -247,7 +254,7 @@ function Actuator({ name, on, kind }: { name: string; on: boolean; kind: "fan" |
       <div className="relative mt-4">
         <div className="text-sm font-medium text-[#F4F7FA]">{name}</div>
         <div className="mt-0.5 text-xs font-semibold tracking-widest" style={{ fontFamily: MONO, color: on ? color : "#56708C" }}>
-          {on ? "RUNNING" : "OFF"}
+          {subtext ?? (on ? "RUNNING" : "OFF")}
         </div>
       </div>
     </Card>
@@ -267,6 +274,17 @@ function Dashboard({ s }: { s: Sim }) {
   const acHeatingOn = acPower && acMode === "HEAT";
   const acCoolingOn = acPower && acMode === "COOL";
   const humidifierOn = s.relays.humidifier ?? s.relays.fan;
+  const humidLatched = Boolean(s.relays.humidManualLatch);
+
+  const humidSubtext = s.mode === "MANUAL"
+    ? humidLatched
+      ? "LATCHED ON (MANUAL)"
+      : humidifierOn
+        ? `CYCLE ON (${s.manPulseSec}s)`
+        : `CYCLE WAIT (${s.manOffMin}m)`
+    : humidifierOn
+      ? "AUTO SPLASH (8s)"
+      : "STANDBY (AUTO)";
 
   return (
     <div className="space-y-5">
@@ -340,7 +358,7 @@ function Dashboard({ s }: { s: Sim }) {
           <span className="text-xs text-[#A9BBCD]" style={{ fontFamily: MONO }}>Mode: {s.mode}</span>
         </div>
         <div className="grid gap-5 sm:grid-cols-3">
-          <Actuator name="Humidifier / Mister" on={humidifierOn} kind="fan" />
+          <Actuator name="Humidifier / Mister" on={humidifierOn} kind="fan" subtext={humidSubtext} />
           <Actuator name="AC Heating" on={acHeatingOn} kind="heat" />
           <Actuator name="AC Cooling" on={acCoolingOn} kind="cool" />
         </div>
@@ -424,6 +442,7 @@ function Climate({ s, onDispatch }: {
   const acPower = s.relays.acPower ?? (s.relays.heat || s.relays.cool);
   const acMode: "HEAT" | "COOL" = s.relays.acMode ?? (s.relays.cool ? "COOL" : "HEAT");
   const humidifierOn = s.relays.humidifier ?? s.relays.fan;
+  const humidLatched = Boolean(s.relays.humidManualLatch);
 
   const setTarget = (v: number) => {
     const nextT = clamp(Math.round(v * 2) / 2, T_MIN, T_MAX);
@@ -441,7 +460,7 @@ function Climate({ s, onDispatch }: {
     if (!manual || acCooldown) return;
     triggerAcCooldown();
     const nextPower = !acPower;
-    const driveTemp = acMode === "COOL" ? 16 : 30;
+    const driveTemp = acMode === "COOL" ? 16 : 32;
     onDispatch({
       relays: {
         ...s.relays,
@@ -457,7 +476,7 @@ function Climate({ s, onDispatch }: {
   const setAcMode = (nextMode: "HEAT" | "COOL") => {
     if (!manual || acCooldown) return;
     triggerAcCooldown();
-    const driveTemp = nextMode === "COOL" ? 16 : 30;
+    const driveTemp = nextMode === "COOL" ? 16 : 32;
     onDispatch({
       relays: {
         ...s.relays,
@@ -470,14 +489,16 @@ function Climate({ s, onDispatch }: {
     });
   };
 
-  const toggleHumidifier = () => {
+  // Option A: In MANUAL mode, toggle continuous Latch ON <-> OFF (resuming cyclic wait)
+  const toggleHumidifierLatch = () => {
     if (!manual) return;
-    const nextH = !humidifierOn;
+    const nextLatch = !humidLatched;
     onDispatch({
       relays: {
         ...s.relays,
-        humidifier: nextH,
-        fan: nextH,
+        humidManualLatch: nextLatch,
+        humidifier: nextLatch,
+        fan: nextLatch,
       },
     });
   };
@@ -505,7 +526,9 @@ function Climate({ s, onDispatch }: {
           </div>
           <p className="mt-3 flex items-start gap-2 text-xs text-[#A9BBCD]">
             {manual ? <AlertTriangle size={14} className="mt-0.5 shrink-0 text-[#F39C12]" /> : <Cpu size={14} className="mt-0.5 shrink-0 text-[#40D6C3]" />}
-            {manual ? "Manual control active. Use the switches below." : "Automatic climate control is active."}
+            {manual
+              ? `Manual mode active: Humidifier runs cyclic (${s.manPulseSec}s ON / ${s.manOffMin}m OFF) unless latched continuously ON below.`
+              : "Automatic climate control active (Humidifier: 8s splash / 10m soak when >4% below target)."}
           </p>
         </Card>
 
@@ -554,20 +577,36 @@ function Climate({ s, onDispatch }: {
 
         <Card>
           <div className="flex items-center justify-between">
-            <Label>Humidifier / Mister</Label>
-            {!manual && <span className="flex items-center gap-1 text-xs text-[#A9BBCD]"><Lock size={12} /> Locked in AUTO</span>}
+            <Label>Humidifier / Mister (Option A)</Label>
+            {!manual ? (
+              <span className="flex items-center gap-1 text-xs text-[#A9BBCD]"><Lock size={12} /> Locked in AUTO</span>
+            ) : (
+              <Badge
+                label={humidLatched ? "LATCHED ON" : humidifierOn ? "CYCLIC SPRAY" : "CYCLIC WAIT"}
+                color={humidLatched ? C.warn : humidifierOn ? C.teal : C.muted}
+              />
+            )}
           </div>
           <div className="mt-3">
-            <button disabled={!manual} onClick={toggleHumidifier} aria-pressed={humidifierOn}
+            <button disabled={!manual} onClick={toggleHumidifierLatch} aria-pressed={humidLatched}
               className={`flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${manual ? "hover:border-[#40D6C3]/60" : "cursor-not-allowed opacity-60"}`}
-              style={{ borderColor: humidifierOn ? `${C.warn}77` : C.border, background: humidifierOn ? `${C.warn}12` : C.base }}>
-              <Wind size={18} style={{ color: humidifierOn ? C.warn : "#56708C" }} />
-              <span className="flex-1 text-sm text-[#F4F7FA]">Humidifier / Mister</span>
-              <span className="text-[11px] font-semibold tracking-widest" style={{ fontFamily: MONO, color: humidifierOn ? C.warn : "#56708C" }}>
-                {humidifierOn ? "ENERGIZED" : "OFF"}
+              style={{ borderColor: humidLatched ? `${C.warn}77` : C.border, background: humidLatched ? `${C.warn}12` : C.base }}>
+              <Wind size={18} style={{ color: humidLatched ? C.warn : humidifierOn ? C.teal : "#56708C" }} />
+              <div className="flex-1">
+                <div className="text-sm text-[#F4F7FA]">Continuous Manual Override</div>
+                <div className="text-[11px] text-[#A9BBCD]">
+                  {manual
+                    ? humidLatched
+                      ? "Held ON continuously — tap to switch OFF and resume cyclic wait"
+                      : `Auto-cycling (${s.manPulseSec}s ON / ${s.manOffMin}m OFF) — tap to latch ON`
+                    : "Switch to MANUAL mode to override"}
+                </div>
+              </div>
+              <span className="text-[11px] font-semibold tracking-widest" style={{ fontFamily: MONO, color: humidLatched ? C.warn : "#56708C" }}>
+                {humidLatched ? "LATCHED" : "CYCLE"}
               </span>
               <span className="relative h-5 w-9 rounded-full border border-[#28415C] bg-[#101B2A]">
-                <span className="absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all" style={{ left: humidifierOn ? 18 : 2, background: humidifierOn ? C.warn : "#56708C" }} />
+                <span className="absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all" style={{ left: humidLatched ? 18 : 2, background: humidLatched ? C.warn : "#56708C" }} />
               </span>
             </button>
           </div>
@@ -774,8 +813,8 @@ function Trends({ s }: { s: Sim }) {
         "Sensor 3 Temp (C)",
         "Sensor 3 RH (%)",
         "Mode",
-        "Heater",
-        "Cooler/Fan",
+        "AC State",
+        "Humidifier",
       ].join(",");
 
       const csvLines = rows.map((r) => {
@@ -783,6 +822,7 @@ function Trends({ s }: { s: Sim }) {
         const dateStr = d.toLocaleDateString("en-CA");
         const timeStr = d.toLocaleTimeString("en-GB", { hour12: false });
         const fmt = (v: unknown) => (v === undefined || v === null || Number(v) < 0 ? "FAULT" : String(v));
+        const acLabel = Number(r.acPower) === 1 ? `${r.acMode ?? "ON"} (${r.acTemp ?? ""}C)` : "OFF";
         return [
           dateStr,
           timeStr,
@@ -795,8 +835,8 @@ function Trends({ s }: { s: Sim }) {
           fmt(r.s3T),
           fmt(r.s3H),
           r.mode ?? "AUTO",
-          Number(r.heat) === 1 ? "ON" : "OFF",
-          Number(r.cool) === 1 ? "ON" : "OFF",
+          acLabel,
+          Number(r.humid) === 1 ? "ON" : "OFF",
         ].join(",");
       });
 
@@ -887,7 +927,7 @@ function Trends({ s }: { s: Sim }) {
           <div>
             <Label>Historical Climate Reports (CSV / Excel)</Label>
             <p className="mt-1 text-xs text-[#A9BBCD]">
-              Archived every 10 minutes with all 3 probes, chamber averages, and heater/cooler activity.
+              Archived every 10 minutes with all 3 probes, chamber averages, and AC/humidifier activity.
             </p>
           </div>
           <span className="rounded border border-[#28415C] bg-[#101B2A] px-2.5 py-1 text-[11px] text-[#40D6C3]" style={{ fontFamily: MONO }}>
@@ -939,7 +979,7 @@ function Trends({ s }: { s: Sim }) {
 function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; onInstall: () => void }) {
   const [hot, setHot] = useState<"idle" | "confirm" | "active">("idle");
   const bars = s.rssi > -55 ? 4 : s.rssi > -65 ? 3 : s.rssi > -75 ? 2 : 1;
-  const up = 273600 + s.tick * 2;
+  const up = s.lastUptimeSec > 0 ? s.lastUptimeSec : (273600 + s.tick * 2);
   const uptime = `${Math.floor(up / 86400)}d ${String(Math.floor((up % 86400) / 3600)).padStart(2, "0")}h ${String(Math.floor((up % 3600) / 60)).padStart(2, "0")}m ${String(up % 60).padStart(2, "0")}s`;
   const Row = ({ k, v }: { k: string; v: ReactNode }) => (
     <div className="flex items-center justify-between border-b border-[#28415C]/60 py-2.5 last:border-0">
@@ -949,27 +989,29 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
   );
   return (
     <div className="grid gap-5 lg:grid-cols-2">
-      <TechLockCard />
-      <Card>
-        <div className="flex items-center justify-between">
-          <Label>Wi-Fi connection</Label>
-          <Badge label={s.espOnline ? "SYNCED" : "OFFLINE"} color={s.espOnline ? C.ok : C.bad} />
-        </div>
-        <div className="mt-4 flex items-end gap-4">
-          <div className="flex h-10 items-end gap-1" aria-label={`Signal ${bars} of 4`}>
-            {[1, 2, 3, 4].map((b) => (
-              <span key={b} className="w-2 rounded-sm transition-colors" style={{ height: 8 + b * 8, background: b <= bars ? C.teal : C.border, boxShadow: b <= bars ? "0 0 6px rgba(64,214,195,.5)" : undefined }} />
-            ))}
+      <div className="space-y-5">
+        <TechLockCard />
+        <Card>
+          <div className="flex items-center justify-between">
+            <Label>Wi-Fi connection</Label>
+            <Badge label={s.espOnline ? "SYNCED" : "OFFLINE"} color={s.espOnline ? C.ok : C.bad} />
           </div>
-          <Readout value={String(s.rssi)} unit="dBm" size="text-3xl" />
-        </div>
-        <div className="mt-4">
-          <Row k="SSID" v="Tate / Farm Wi-Fi" />
-          <Row k="IP address" v={s.ipAddress} />
-          <Row k="Active sensors" v={`${s.sensors.active} of 3 online`} />
-          <Row k="Latency" v={s.espOnline ? `${s.latency} ms` : "Offline"} />
-        </div>
-      </Card>
+          <div className="mt-4 flex items-end gap-4">
+            <div className="flex h-10 items-end gap-1" aria-label={`Signal ${bars} of 4`}>
+              {[1, 2, 3, 4].map((b) => (
+                <span key={b} className="w-2 rounded-sm transition-colors" style={{ height: 8 + b * 8, background: b <= bars ? C.teal : C.border, boxShadow: b <= bars ? "0 0 6px rgba(64,214,195,.5)" : undefined }} />
+              ))}
+            </div>
+            <Readout value={String(s.rssi)} unit="dBm" size="text-3xl" />
+          </div>
+          <div className="mt-4">
+            <Row k="SSID" v="Tate / Farm Wi-Fi" />
+            <Row k="IP address" v={s.ipAddress} />
+            <Row k="Active sensors" v={`${s.sensors.active} of 3 online`} />
+            <Row k="Latency" v={s.espOnline ? `${s.latency} ms` : "Offline"} />
+          </div>
+        </Card>
+      </div>
 
       <div className="space-y-5">
         <Card>
@@ -1015,7 +1057,7 @@ function SettingsTab({ s, installed, onInstall }: { s: Sim; installed: boolean; 
           <Label>Device</Label>
           <div className="mt-2">
             <Row k="Brand" v={BRAND} />
-            <Row k="Firmware" v="v2.1.0-Cloud" />
+            <Row k="Firmware" v="v2.2.0-OptionA" />
             <Row k="ESP32 cores" v={<span className="inline-flex items-center gap-2"><Led on={s.espOnline} size={7} /> Core 0 · <Led on={s.espOnline} size={7} /> Core 1</span>} />
             <Row k="Uptime" v={uptime} />
           </div>
@@ -1197,37 +1239,43 @@ export default function App() {
     }
   };
 
-  // Push remote commands (Mode, Target Setpoints, AUX AC IR, Humidifier Contactor) to Firebase /commands.json
+  // Push remote commands (Mode, Target Setpoints, AUX AC IR, Humidifier Option A Latch) to Firebase /commands.json
   const dispatchCommand = (patch: { mode?: Mode; target?: number; targetHum?: number; relays?: Relays }) => {
     lastUserCmdRef.current = Date.now();
     setS((prev) => {
+      const nextMode = patch.mode ?? prev.mode;
+      const nextRelays: Relays = patch.relays
+        ? { ...patch.relays }
+        : {
+            ...prev.relays,
+            // Entering MANUAL starts Option A cyclic timer (latch = false); returning to AUTO clears latch
+            humidManualLatch: false,
+            humidifier: nextMode === "MANUAL" ? true : false,
+            fan: nextMode === "MANUAL" ? true : false,
+          };
+
       const next: Sim = {
         ...prev,
-        mode: patch.mode ?? prev.mode,
+        mode: nextMode,
         target: patch.target ?? prev.target,
         targetHum: patch.targetHum ?? prev.targetHum,
-        relays: patch.relays ?? prev.relays,
+        relays: nextRelays,
       };
 
-      if (!FIREBASE_BASE_URL.includes("YOUR-PROJECT-ID")) {
-        fetch(COMMANDS_URL, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            operatingMode: next.mode,
-            targetTemperature: next.target,
-            targetHumidity: next.targetHum,
-            acPower: next.relays.acPower ?? (next.relays.heat || next.relays.cool),
-            acMode: next.relays.acMode ?? (next.relays.cool ? "COOL" : "HEAT"),
-            acSetTemp: next.relays.acSetTemp ?? Math.round(next.target),
-            humidifier: next.relays.humidifier ?? next.relays.fan,
-            heater: next.relays.heat,
-            cooler: next.relays.cool,
-            fan: next.relays.fan,
-            updatedAt: Math.floor(Date.now() / 1000),
-          }),
-        }).catch(() => {});
-      }
+      fetch(COMMANDS_URL, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          operatingMode: next.mode,
+          targetTemperature: next.target,
+          targetHumidity: next.targetHum,
+          acPower: next.relays.acPower ?? (next.relays.heat || next.relays.cool),
+          acMode: next.relays.acMode ?? (next.relays.cool ? "COOL" : "HEAT"),
+          acSetTemp: next.relays.acSetTemp ?? 32,
+          humidifier: Boolean(next.relays.humidManualLatch),
+          updatedAt: Math.floor(Date.now() / 1000),
+        }),
+      }).catch(() => {});
 
       return next;
     });
@@ -1236,7 +1284,6 @@ export default function App() {
   // Live Firebase Realtime Database Telemetry Polling
   useEffect(() => {
     const fetchLiveFirebase = async () => {
-      if (FIREBASE_BASE_URL.includes("YOUR-PROJECT-ID")) return;
       const t0 = performance.now();
       try {
         const res = await fetch(TELEMETRY_URL, { cache: "no-store" });
@@ -1272,16 +1319,20 @@ export default function App() {
             ? p.mode
             : (data.operatingMode === "MANUAL" ? "MANUAL" : "AUTO");
 
+          const liveHumidRunning = data.humidifierStatus === "RUNNING" || data.fanStatus === "RUNNING" || data.fanStatus === true;
+          const liveHumidLatch = typeof data.humidManualLatch === "boolean" ? data.humidManualLatch : Boolean(p.relays.humidManualLatch);
+
           const relays: Relays = holdLocalControl
             ? p.relays
             : {
-                fan: data.humidifierStatus === "RUNNING" || data.fanStatus === "RUNNING" || data.fanStatus === true,
+                fan: liveHumidRunning,
                 heat: data.heaterStatus === "RUNNING" || data.heaterStatus === true,
                 cool: data.coolerStatus === "RUNNING" || data.coolerStatus === true,
                 acPower: typeof data.acPower === "boolean" ? data.acPower : (data.heaterStatus === "RUNNING" || data.coolerStatus === "RUNNING"),
                 acMode: data.acMode === "COOL" ? "COOL" : "HEAT",
-                acSetTemp: typeof data.acSetTemp === "number" ? data.acSetTemp : Math.round(target),
-                humidifier: data.humidifierStatus === "RUNNING" || data.fanStatus === "RUNNING",
+                acSetTemp: typeof data.acSetTemp === "number" ? data.acSetTemp : 32,
+                humidifier: liveHumidRunning,
+                humidManualLatch: liveHumidLatch,
               };
 
           const history = [...p.history.slice(-59), { t: now, temp, hum, label: clock(new Date(now)) }];
@@ -1301,6 +1352,8 @@ export default function App() {
             targetHum,
             mode,
             relays,
+            manPulseSec: typeof data.manPulseSec === "number" ? data.manPulseSec : p.manPulseSec,
+            manOffMin: typeof data.manOffMin === "number" ? data.manOffMin : p.manOffMin,
             sensors: {
               s1: { temp: isNaN(s1T) ? -1 : s1T, hum: isNaN(s1H) ? -1 : s1H },
               s2: { temp: isNaN(s2T) ? -1 : s2T, hum: isNaN(s2H) ? -1 : s2H },
@@ -1309,7 +1362,7 @@ export default function App() {
             },
             history,
             latency: latencyMs,
-            rssi: Math.round(clamp(p.rssi + rnd(-1, 1), -72, -50)),
+            rssi: typeof data.rssi === "number" ? data.rssi : p.rssi,
             tick: p.tick + 1,
             ipAddress: data.ipAddress || p.ipAddress,
             lastSyncMs: now,
@@ -1416,6 +1469,7 @@ export default function App() {
   );
 }
 
+/* ───────────────────────── Technician PIN Lock Card ───────────────────────── */
 
 function TechLockCard() {
   const [unlocked, setUnlocked] = useState(false);
@@ -1431,21 +1485,24 @@ function TechLockCard() {
     let active = true;
     const loadTech = async () => {
       try {
-        const res = await fetch("https://tins-feedmaster-default-rtdb.firebaseio.com/techConfig.json");
+        const res = await fetch(TECH_CONFIG_URL, { cache: "no-store" });
         if (!res.ok || !active) return;
         const v = await res.json();
         if (v && active) {
           const loadedPin = String(v.techPin ?? "0000");
           setCurrentPin(loadedPin);
-          setPulseSec(Number(v.manPulseSec ?? 8));
-          setOffMin(Number(v.manOffMin ?? 15));
-          setNewPin(loadedPin);
+          if (!unlocked) {
+            setPulseSec(Number(v.manPulseSec ?? 8));
+            setOffMin(Number(v.manOffMin ?? 15));
+            setNewPin(loadedPin);
+          }
         }
       } catch {}
     };
     loadTech();
-    return () => { active = false; };
-  }, []);
+    const id = setInterval(loadTech, 5000);
+    return () => { active = false; clearInterval(id); };
+  }, [unlocked]);
 
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1463,7 +1520,7 @@ function TechLockCard() {
     const cleanOn = Math.max(1, Math.min(120, Number(pulseSec) || 8));
     const cleanOff = Math.max(1, Math.min(120, Number(offMin) || 15));
 
-    await fetch("https://tins-feedmaster-default-rtdb.firebaseio.com/techConfig.json", {
+    await fetch(TECH_CONFIG_URL, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -1481,13 +1538,11 @@ function TechLockCard() {
   };
 
   return (
-    <div className="bg-[#0B1523] border border-[#1E3148] rounded-xl p-5 space-y-4">
-      <div className="flex items-center justify-between">
+    <Card>
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-white tracking-wide uppercase">
-            Technician Humidifier Timer (Manual Mode)
-          </h3>
-          <p className="text-xs text-[#7E96B2] mt-0.5">
+          <Label>Technician Humidifier Timer (Manual Mode)</Label>
+          <p className="mt-1 text-xs text-[#A9BBCD]">
             AUTO mode timings (8s splash / 10m soak) are permanently locked.
           </p>
         </div>
@@ -1495,7 +1550,7 @@ function TechLockCard() {
           <button
             type="button"
             onClick={() => setUnlocked(false)}
-            className="px-3 py-1.5 text-xs rounded-lg bg-[#152538] text-[#9BB2CC] hover:text-white border border-[#27405E]"
+            className="rounded-lg border border-[#28415C] bg-[#101B2A] px-3 py-1.5 text-xs text-[#A9BBCD] hover:text-[#F4F7FA]"
           >
             Lock Section
           </button>
@@ -1503,72 +1558,75 @@ function TechLockCard() {
       </div>
 
       {!unlocked ? (
-        <form onSubmit={handleUnlock} className="flex flex-wrap items-center gap-3 pt-1">
+        <form onSubmit={handleUnlock} className="mt-4 flex flex-wrap items-center gap-3">
           <input
             type="password"
             maxLength={4}
             inputMode="numeric"
-            placeholder="Enter 4-digit Tech PIN"
+            placeholder="Enter 4-digit PIN (0000)"
             value={pinInput}
             onChange={(e) => setPinInput(e.target.value)}
-            className="bg-[#070E18] border border-[#243B55] rounded-lg px-3 py-2 text-sm text-white w-48 focus:outline-none focus:border-[#2DD4BF]"
+            className="w-52 rounded-lg border border-[#28415C] bg-[#101B2A] px-3 py-2 text-sm text-[#F4F7FA] placeholder-[#56708C] focus:border-[#40D6C3] focus:outline-none"
           />
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold tracking-wide"
+            className="rounded-lg bg-[#40D6C3] px-4 py-2 text-xs font-semibold text-[#101B2A] transition hover:brightness-110"
           >
             Unlock Tech Settings
           </button>
-          {pinErr && <span className="text-xs text-rose-400">{pinErr}</span>}
+          {pinErr && <span className="text-xs text-[#E74C3C]">{pinErr}</span>}
         </form>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-[#1A2B40]">
+        <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[#28415C]/60 pt-4 sm:grid-cols-3">
           <div>
-            <label className="block text-xs text-[#8FA7C4] mb-1">Manual Splash ON (Seconds)</label>
+            <label className="mb-1 block text-xs text-[#A9BBCD]">Manual Splash ON (Seconds)</label>
             <input
               type="number"
               min={1}
               max={120}
               value={pulseSec}
               onChange={(e) => setPulseSec(Number(e.target.value))}
-              className="w-full bg-[#070E18] border border-[#243B55] rounded-lg px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#28415C] bg-[#101B2A] px-3 py-2 text-sm text-[#F4F7FA]"
+              style={{ fontFamily: MONO }}
             />
           </div>
           <div>
-            <label className="block text-xs text-[#8FA7C4] mb-1">Manual Cycle Wait OFF (Minutes)</label>
+            <label className="mb-1 block text-xs text-[#A9BBCD]">Manual Cycle Wait OFF (Minutes)</label>
             <input
               type="number"
               min={1}
               max={120}
               value={offMin}
               onChange={(e) => setOffMin(Number(e.target.value))}
-              className="w-full bg-[#070E18] border border-[#243B55] rounded-lg px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#28415C] bg-[#101B2A] px-3 py-2 text-sm text-[#F4F7FA]"
+              style={{ fontFamily: MONO }}
             />
-            <span className="text-[11px] text-[#647E9C]">15 min = 4 cycles/hour</span>
+            <span className="mt-1 block text-[11px] text-[#A9BBCD]/70">15 min = 4 cycles/hour</span>
           </div>
           <div>
-            <label className="block text-xs text-[#8FA7C4] mb-1">Change Technician PIN (4 Digits)</label>
+            <label className="mb-1 block text-xs text-[#A9BBCD]">Change Technician PIN (4 Digits)</label>
             <input
               type="text"
               maxLength={4}
               inputMode="numeric"
               value={newPin}
               onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-              className="w-full bg-[#070E18] border border-[#243B55] rounded-lg px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-[#28415C] bg-[#101B2A] px-3 py-2 text-sm text-[#F4F7FA]"
+              style={{ fontFamily: MONO }}
             />
           </div>
-          <div className="md:col-span-3 flex items-center gap-3">
+          <div className="flex items-center gap-3 sm:col-span-3">
             <button
               type="button"
               onClick={handleSaveTech}
-              className="px-4 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold"
+              className="rounded-lg bg-[#40D6C3] px-4 py-2 text-xs font-semibold text-[#101B2A] transition hover:brightness-110"
             >
               Save & Sync to Controller
             </button>
-            {savedMsg && <span className="text-xs text-emerald-400">{savedMsg}</span>}
+            {savedMsg && <span className="text-xs text-[#2ECC71]">{savedMsg}</span>}
           </div>
         </div>
       )}
-    </div>
+    </Card>
   );
 }
