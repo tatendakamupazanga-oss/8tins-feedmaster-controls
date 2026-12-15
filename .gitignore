@@ -1,0 +1,8 @@
+﻿node_modules/
+dist/
+build/
+*.bin
+*.elf
+*.map
+.env
+.DS_Store
